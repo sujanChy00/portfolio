@@ -57,7 +57,7 @@ export function PacketTopology() {
 	};
 
 	return (
-		<div className="signal-card relative overflow-hidden rounded-3xl p-4 sm:p-6">
+		<div className="signal-card relative min-w-0 overflow-hidden rounded-3xl p-4 sm:p-6">
 			{/* Header status bar */}
 			<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
 				<div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export function PacketTopology() {
 
 				{/* Accessible hop selector pills */}
 				<fieldset
-					className="mt-2 flex flex-wrap gap-1.5 border-0 px-1 pb-1"
+					className="mt-2 flex w-full min-w-0 flex-wrap gap-1.5 border-0 px-1 pb-1"
 					aria-label="Inspect network topology nodes"
 				>
 					{nodes.map((node, index) => {

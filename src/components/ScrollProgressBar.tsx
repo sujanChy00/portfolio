@@ -4,7 +4,7 @@ import {
 	useScroll,
 	useSpring,
 } from "motion/react";
-import { useState } from "react";
+import { useRef } from "react";
 
 function getLayerLabel(progress: number) {
 	if (progress < 0.25) return "L7 · APP";
@@ -16,6 +16,7 @@ function getLayerLabel(progress: number) {
 /**
  * Fixed scroll telemetry progress bar along the top edge plus a subtle
  * OSI-layer readout badge on xl+ viewports.
+ * Updates DOM refs directly so scrolling triggers zero React re-renders.
  */
 export function ScrollProgressBar() {
 	const { scrollYProgress } = useScroll();
@@ -25,12 +26,17 @@ export function ScrollProgressBar() {
 		restDelta: 0.001,
 	});
 
-	const [percent, setPercent] = useState(0);
-	const [layer, setLayer] = useState("L7 · APP");
+	const layerRef = useRef<HTMLSpanElement | null>(null);
+	const percentRef = useRef<HTMLSpanElement | null>(null);
 
 	useMotionValueEvent(scrollYProgress, "change", (latest) => {
-		setPercent(Math.round(latest * 100));
-		setLayer(getLayerLabel(latest));
+		if (window.innerWidth < 1280) return;
+		if (layerRef.current) {
+			layerRef.current.textContent = getLayerLabel(latest);
+		}
+		if (percentRef.current) {
+			percentRef.current.textContent = `${Math.round(latest * 100)}%`;
+		}
 	});
 
 	return (
@@ -41,17 +47,21 @@ export function ScrollProgressBar() {
 			>
 				<motion.div
 					style={{ scaleX }}
-					className="h-full origin-left bg-gradient-to-r from-[var(--violet)] via-[var(--coral)] to-[var(--lime)] shadow-[0_0_12px_var(--violet)]"
+					className="h-full origin-left bg-gradient-to-r from-[var(--violet)] via-[var(--coral)] to-[var(--lime)] xl:shadow-[0_0_12px_var(--violet)]"
 				/>
 			</div>
 
 			<div
 				aria-hidden="true"
-				className="pointer-events-none fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/90 px-3 py-1.5 font-mono-tech text-[11px] font-semibold text-[var(--ink)] shadow-lg backdrop-blur-md xl:flex"
+				className="pointer-events-none fixed bottom-5 right-5 z-40 hidden items-center gap-2 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 px-3 py-1.5 font-mono-tech text-[11px] font-semibold text-[var(--ink)] shadow-lg xl:flex"
 			>
 				<span className="h-2 w-2 rounded-full bg-[var(--lime)]" />
-				<span className="text-[var(--violet-ink)]">{layer}</span>
-				<span className="text-[var(--ink-muted)]">{percent}%</span>
+				<span ref={layerRef} className="text-[var(--violet-ink)]">
+					L7 · APP
+				</span>
+				<span ref={percentRef} className="text-[var(--ink-muted)]">
+					0%
+				</span>
 			</div>
 		</>
 	);

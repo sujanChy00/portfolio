@@ -9,16 +9,19 @@ import { useRef } from "react";
 import { HeroScene3D } from "#/components/HeroScene3D";
 import { MagneticButton } from "#/components/MagneticButton";
 import { portfolioData } from "#/data/portfolio";
+import { useIsCompactViewport } from "#/hooks/useMobileDevice";
 
 /**
  * Section 1: Hero
- * Monumental editorial poster typography, soft ambient radial mesh glow,
- * magnetic CTAs, scroll-scrubbed parallax, and the interactive 3D Network Core.
+ * Monumental editorial poster typography, zero-blur radial mesh glow,
+ * magnetic CTAs, desktop-only scroll parallax, and the interactive 3D Network Core.
  */
 export function HeroSection() {
 	const { personal } = portfolioData;
 	const heroRef = useRef<HTMLElement | null>(null);
 	const shouldReduceMotion = useReducedMotion();
+	const isCompact = useIsCompactViewport();
+	const disableParallax = Boolean(shouldReduceMotion) || isCompact;
 
 	const nameParts = personal.fullName.trim().split(/\s+/);
 	const firstName = nameParts[0] ?? personal.fullName;
@@ -37,35 +40,43 @@ export function HeroSection() {
 			id="top"
 			ref={heroRef}
 			aria-label="Introduction"
-			className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8 lg:pt-20"
+			className="relative mx-auto max-w-6xl overflow-x-clip px-4 pb-12 pt-6 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8 lg:pt-20"
 		>
-			{/* Soft ambient mesh glow behind Hero */}
+			{/* Zero-blur ambient radial mesh glow behind Hero */}
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full bg-[var(--violet-soft)] blur-3xl sm:h-[28rem] sm:w-[28rem]"
+				className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full sm:h-[28rem] sm:w-[28rem]"
+				style={{
+					background:
+						"radial-gradient(circle, var(--violet-soft) 0%, transparent 70%)",
+				}}
 			/>
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute right-0 top-12 h-72 w-72 rounded-full bg-[var(--lime-bg)] blur-3xl sm:h-96 sm:w-96"
+				className="pointer-events-none absolute right-0 top-12 h-72 w-72 rounded-full sm:h-96 sm:w-96"
+				style={{
+					background:
+						"radial-gradient(circle, var(--lime-bg) 0%, transparent 70%)",
+				}}
 			/>
 
 			<div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
 				<motion.div
-					style={shouldReduceMotion ? undefined : { y: leftY }}
-					className="lg:col-span-7"
+					style={disableParallax ? undefined : { y: leftY }}
+					className="min-w-0 lg:col-span-7"
 				>
 					{/* Live "Currently" status pill */}
 					<motion.div
 						initial={{ opacity: 0, y: 14 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-						className="mb-6 inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)]/90 px-3.5 py-2 shadow-sm backdrop-blur-sm sm:items-center"
+						className="mb-6 flex w-full max-w-full items-start gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] px-3.5 py-2 shadow-sm sm:inline-flex sm:w-auto sm:items-center"
 					>
 						<span className="relative mt-1 flex h-2.5 w-2.5 shrink-0 sm:mt-0">
 							<span className="animate-node-pulse absolute inline-flex h-full w-full rounded-full bg-[var(--lime)]" />
 							<span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--lime)]" />
 						</span>
-						<span className="text-xs font-medium leading-snug text-[var(--ink-muted)] sm:text-sm">
+						<span className="min-w-0 flex-1 break-words text-xs font-medium leading-snug text-[var(--ink-muted)] sm:text-sm">
 							<strong className="font-semibold text-[var(--ink)]">
 								Currently:
 							</strong>{" "}
@@ -105,7 +116,7 @@ export function HeroSection() {
 							delay: 0.14,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="font-display text-6xl font-extrabold tracking-tight text-[var(--ink)] sm:text-7xl lg:text-[5.25rem] lg:leading-[0.92]"
+						className="break-words font-display text-[clamp(2.1rem,9.5vw,3.5rem)] font-extrabold leading-[0.98] tracking-tight text-[var(--ink)] sm:text-7xl lg:text-[5.25rem] lg:leading-[0.92]"
 					>
 						<span className="block">{firstName}</span>
 						{restName ? (
@@ -127,7 +138,7 @@ export function HeroSection() {
 							delay: 0.22,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="mt-6 max-w-2xl font-display text-2xl font-bold leading-snug tracking-tight text-[var(--ink)] sm:text-3xl"
+						className="mt-5 max-w-2xl break-words font-display text-xl font-bold leading-snug tracking-tight text-[var(--ink)] sm:mt-6 sm:text-3xl"
 					>
 						{personal.tagline ===
 						"I build software, then I learn how it travels." ? (
@@ -155,7 +166,7 @@ export function HeroSection() {
 							delay: 0.28,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="mt-5 max-w-xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg"
+						className="mt-4 max-w-xl text-sm leading-relaxed text-[var(--ink-muted)] sm:mt-5 sm:text-lg"
 					>
 						{personal.heroLead}
 					</motion.p>
@@ -169,12 +180,12 @@ export function HeroSection() {
 							delay: 0.34,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="mt-8 flex flex-wrap items-center gap-3.5"
+						className="mt-7 flex flex-wrap items-center gap-3 sm:mt-8 sm:gap-3.5"
 					>
 						<MagneticButton>
 							<a
 								href="#projects"
-								className="inline-flex items-center gap-2 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--violet)] px-6 py-3.5 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 hover:opacity-95"
+								className="inline-flex items-center gap-2 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--violet)] px-5 py-3 text-sm font-bold text-white transition-transform hover:-translate-y-0.5 hover:opacity-95 sm:px-6 sm:py-3.5"
 								style={{ boxShadow: "var(--shadow-offset)" }}
 							>
 								View Work
@@ -185,7 +196,7 @@ export function HeroSection() {
 						<MagneticButton>
 							<a
 								href="#contact"
-								className="inline-flex items-center gap-2 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] px-6 py-3.5 text-sm font-bold text-[var(--ink)] transition-transform hover:-translate-y-0.5 hover:border-[var(--violet)]"
+								className="inline-flex items-center gap-2 rounded-2xl border-2 border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-3 text-sm font-bold text-[var(--ink)] transition-transform hover:-translate-y-0.5 hover:border-[var(--violet)] sm:px-6 sm:py-3.5"
 							>
 								Contact
 								<ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -208,7 +219,7 @@ export function HeroSection() {
 
 				{/* Signature interactive 3D network core */}
 				<motion.div
-					style={shouldReduceMotion ? undefined : { y: sceneY }}
+					style={disableParallax ? undefined : { y: sceneY }}
 					initial={{ opacity: 0, scale: 0.94 }}
 					animate={{ opacity: 1, scale: 1 }}
 					transition={{
@@ -216,7 +227,7 @@ export function HeroSection() {
 						delay: 0.16,
 						ease: [0.22, 1, 0.36, 1],
 					}}
-					className="lg:col-span-5"
+					className="min-w-0 lg:col-span-5"
 				>
 					<HeroScene3D />
 				</motion.div>

@@ -124,7 +124,7 @@ export function ContactSection() {
 					whileInView={{ opacity: 1, x: 0 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-					className="flex flex-col justify-between gap-6 lg:col-span-5"
+					className="flex min-w-0 flex-col justify-between gap-6 lg:col-span-5"
 				>
 					<div className="signal-card rounded-3xl p-6">
 						<p className="font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--coral-ink)]">
@@ -140,7 +140,7 @@ export function ContactSection() {
 						<div className="mt-5 flex flex-wrap items-center gap-2.5">
 							<a
 								href={`mailto:${contact.email}`}
-								className="inline-flex items-center gap-2 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2.5 font-mono-tech text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--violet)] hover:text-[var(--violet-ink)]"
+								className="inline-flex max-w-full items-center gap-2 break-all rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2.5 font-mono-tech text-sm font-semibold text-[var(--ink)] transition-colors hover:border-[var(--violet)] hover:text-[var(--violet-ink)]"
 							>
 								<Mail
 									className="h-4 w-4 text-[var(--violet-ink)]"
@@ -219,7 +219,7 @@ export function ContactSection() {
 					whileInView={{ opacity: 1, x: 0 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-					className="signal-card corner-brackets rounded-3xl p-6 backdrop-blur-md sm:p-8 lg:col-span-7"
+					className="signal-card corner-brackets min-w-0 rounded-3xl p-6 sm:p-8 lg:col-span-7"
 				>
 					<form onSubmit={handleSubmit} noValidate className="space-y-4">
 						<div className="grid gap-4 sm:grid-cols-2">

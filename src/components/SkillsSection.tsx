@@ -52,7 +52,7 @@ export function SkillsSection() {
 					whileInView={{ opacity: 1, scale: 1 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-					className="signal-card corner-brackets flex flex-col justify-between rounded-3xl p-5 lg:col-span-4"
+					className="signal-card corner-brackets flex min-w-0 flex-col justify-between rounded-3xl p-5 lg:col-span-4"
 				>
 					<div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
 						<span className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink)]">
@@ -76,7 +76,7 @@ export function SkillsSection() {
 					</div>
 				</motion.div>
 
-				<div className="grid gap-4 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-1">
+				<div className="grid min-w-0 gap-4 sm:grid-cols-3 lg:col-span-8 lg:grid-cols-1">
 					{portfolioData.skillGroups.map((group, idx) => {
 						const radius = 26;
 						const circumference = 2 * Math.PI * radius;
@@ -170,7 +170,7 @@ export function SkillsSection() {
 
 			{/* Gliding Filter Bar */}
 			<fieldset
-				className="mb-6 flex flex-wrap gap-2 border-0 p-0"
+				className="mb-6 flex w-full min-w-0 flex-wrap gap-2 border-0 p-0"
 				aria-label="Filter skill groups"
 			>
 				{FILTER_TABS.map((tab) => {
@@ -205,7 +205,6 @@ export function SkillsSection() {
 				{visibleGroups.map((group) => (
 					<motion.div
 						key={group.id}
-						layout
 						initial={{ opacity: 0, y: 16 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}

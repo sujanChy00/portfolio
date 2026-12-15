@@ -60,10 +60,15 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 		let renderer: THREE.WebGLRenderer | null = null;
 		let frameId = 0;
 		let inView = true;
+		let isScrolling = false;
+		let scrollResumeTimer = 0;
 
 		try {
 			const width = container.clientWidth || 280;
 			const height = container.clientHeight || 220;
+			const isTouchOrSmall =
+				window.innerWidth < 768 ||
+				window.matchMedia("(pointer: coarse)").matches;
 
 			const scene = new THREE.Scene();
 			const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 40);
@@ -71,12 +76,18 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 			camera.lookAt(0, 0, 0);
 
 			renderer = new THREE.WebGLRenderer({
-				antialias: true,
+				antialias: !isTouchOrSmall,
 				alpha: true,
 				powerPreference: "high-performance",
 			});
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-			renderer.setSize(width, height);
+			renderer.setPixelRatio(
+				Math.min(window.devicePixelRatio, isTouchOrSmall ? 1.25 : 2),
+			);
+			renderer.setSize(width, height, false);
+			renderer.domElement.style.display = "block";
+			renderer.domElement.style.width = "100%";
+			renderer.domElement.style.height = "100%";
+			renderer.domElement.style.maxWidth = "100%";
 			renderer.setClearColor(0x000000, 0);
 			container.appendChild(renderer.domElement);
 
@@ -198,7 +209,7 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 						if (w > 0 && h > 0 && renderer) {
 							camera.aspect = w / h;
 							camera.updateProjectionMatrix();
-							renderer.setSize(w, h);
+							renderer.setSize(w, h, false);
 							if (reducedMotion) {
 								renderOnceRef.current?.();
 							}
@@ -231,9 +242,22 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 			container.addEventListener("pointermove", onPointerMove);
 
 			const clock = new THREE.Clock();
+			const targetScaleVec = new THREE.Vector3();
+
+			const onScroll = () => {
+				if (!isTouchOrSmall) return;
+				isScrolling = true;
+				window.clearTimeout(scrollResumeTimer);
+				scrollResumeTimer = window.setTimeout(() => {
+					isScrolling = false;
+				}, 140);
+			};
+			if (isTouchOrSmall) {
+				window.addEventListener("scroll", onScroll, { passive: true });
+			}
 
 			const renderFrame = () => {
-				if (inView) {
+				if (inView && !isScrolling) {
 					const t = clock.getElapsedTime();
 					const currentFilter = filterRef.current;
 
@@ -263,10 +287,8 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 							s.fillMat.opacity = targetFill;
 							s.edgeMat.opacity = targetEdge;
 						} else {
-							s.group.scale.lerp(
-								new THREE.Vector3(targetScale, 1, targetScale),
-								0.12,
-							);
+							targetScaleVec.set(targetScale, 1, targetScale);
+							s.group.scale.lerp(targetScaleVec, 0.12);
 							s.group.position.y += (targetY - s.group.position.y) * 0.12;
 							s.fillMat.opacity += (targetFill - s.fillMat.opacity) * 0.12;
 							s.edgeMat.opacity += (targetEdge - s.edgeMat.opacity) * 0.12;
@@ -303,6 +325,10 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 			return () => {
 				renderOnceRef.current = null;
 				window.cancelAnimationFrame(frameId);
+				window.clearTimeout(scrollResumeTimer);
+				if (isTouchOrSmall) {
+					window.removeEventListener("scroll", onScroll);
+				}
 				if (typeof motionQuery.removeEventListener === "function") {
 					motionQuery.removeEventListener("change", onMotionChange);
 				} else {

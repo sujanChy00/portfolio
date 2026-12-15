@@ -89,7 +89,7 @@ export function JourneySection() {
 									delay: index * 0.08,
 									ease: [0.22, 1, 0.36, 1],
 								}}
-								className="glow-border-hover relative flex flex-col justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)]/95 p-5 backdrop-blur-sm"
+								className="glow-border-hover relative flex flex-col justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)] p-5"
 							>
 								<div>
 									<div className="mb-3 flex items-center justify-between gap-2">

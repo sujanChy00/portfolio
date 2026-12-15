@@ -1,21 +1,24 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { useIsCompactViewport } from "#/hooks/useMobileDevice";
 
 const PARTICLE_COUNT = 180;
 const POLYHEDRA_COUNT = 8;
 
 /**
- * Full-viewport ambient Three.js 3D tunnel behind the portfolio.
- * Glides smoothly through a 3D constellation of particles and wireframe
- * polyhedra in sync with page scroll, adapting live to Dark/Light mode,
- * prefers-reduced-motion, and WebGL context loss.
+ * Full-viewport ambient Three.js 3D tunnel behind the portfolio (desktop only).
+ * Automatically skipped on mobile/tablet and coarse-pointer touch devices to
+ * keep scrolling 60/120fps on mid-range mobile GPUs.
  */
 export function ScrollField3D() {
+	const isCompact = useIsCompactViewport();
 	const containerRef = useRef<HTMLDivElement | null>(null);
 
 	useEffect(() => {
+		if (isCompact) return undefined;
+
 		const container = containerRef.current;
-		if (!container) return;
+		if (!container) return undefined;
 
 		let renderer: THREE.WebGLRenderer | null = null;
 		let animationFrameId = 0;
@@ -31,11 +34,11 @@ export function ScrollField3D() {
 			camera.position.set(0, 0, 14);
 
 			renderer = new THREE.WebGLRenderer({
-				antialias: true,
+				antialias: false,
 				alpha: true,
 				powerPreference: "high-performance",
 			});
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 			renderer.setSize(window.innerWidth, window.innerHeight);
 			renderer.setClearColor(0x000000, 0);
 			container.appendChild(renderer.domElement);
@@ -160,6 +163,12 @@ export function ScrollField3D() {
 				polyhedra.push(mesh);
 			}
 
+			// Cache scroll height outside RAF to avoid forced layout reads per frame
+			let cachedMaxScroll = Math.max(
+				document.documentElement.scrollHeight - window.innerHeight,
+				1,
+			);
+
 			const clock = new THREE.Clock();
 			let smoothScroll = 0;
 			let pointerX = 0;
@@ -173,11 +182,7 @@ export function ScrollField3D() {
 					return;
 				}
 
-				const maxScroll = Math.max(
-					document.documentElement.scrollHeight - window.innerHeight,
-					1,
-				);
-				const targetScroll = window.scrollY / maxScroll;
+				const targetScroll = window.scrollY / cachedMaxScroll;
 				smoothScroll += (targetScroll - smoothScroll) * 0.08;
 
 				const elapsed = clock.getElapsedTime();
@@ -236,10 +241,14 @@ export function ScrollField3D() {
 			window.addEventListener("pointermove", onPointerMove, { passive: true });
 
 			const onResize = () => {
+				cachedMaxScroll = Math.max(
+					document.documentElement.scrollHeight - window.innerHeight,
+					1,
+				);
 				if (!renderer) return;
 				camera.aspect = window.innerWidth / Math.max(window.innerHeight, 1);
 				camera.updateProjectionMatrix();
-				renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+				renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 				renderer.setSize(window.innerWidth, window.innerHeight);
 				if (reducedMotion) {
 					renderOnce();
@@ -291,7 +300,9 @@ export function ScrollField3D() {
 		} catch {
 			return undefined;
 		}
-	}, []);
+	}, [isCompact]);
+
+	if (isCompact) return null;
 
 	return (
 		<div

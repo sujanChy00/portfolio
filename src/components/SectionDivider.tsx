@@ -63,7 +63,7 @@ export function SectionDivider({
 			</div>
 
 			<div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-				<h2 className="font-display text-3xl font-extrabold tracking-tight text-[var(--ink)] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.05]">
+				<h2 className="break-words font-display text-[1.75rem] font-extrabold leading-[1.08] tracking-tight text-[var(--ink)] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.05]">
 					{title}
 				</h2>
 				{subtitle ? (

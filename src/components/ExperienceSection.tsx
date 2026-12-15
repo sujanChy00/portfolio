@@ -78,7 +78,7 @@ export function ExperienceSection() {
 
 							<article className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
 								{/* Ghost numeral + Role lockup */}
-								<div className="flex items-start gap-4 lg:col-span-5">
+								<div className="flex min-w-0 items-start gap-4 lg:col-span-5">
 									<span
 										aria-hidden="true"
 										className="font-display text-3xl font-extrabold leading-none text-[var(--border-strong)] opacity-60 transition-opacity group-hover:text-[var(--violet)] group-hover:opacity-100 sm:text-4xl"
@@ -109,7 +109,7 @@ export function ExperienceSection() {
 								</div>
 
 								{/* Highlights */}
-								<ul className="grid gap-2.5 sm:grid-cols-2 lg:col-span-7">
+								<ul className="grid min-w-0 gap-2.5 sm:grid-cols-2 lg:col-span-7">
 									{job.highlights.map((item) => (
 										<li
 											key={item}

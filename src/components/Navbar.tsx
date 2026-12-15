@@ -23,7 +23,8 @@ export function Navbar() {
 
 	const { scrollY } = useScroll();
 	useMotionValueEvent(scrollY, "change", (latest) => {
-		setScrolled(latest > 36);
+		const next = latest > 36;
+		setScrolled((prev) => (prev === next ? prev : next));
 	});
 
 	const centerLinks = portfolioData.navLinks.filter(
@@ -89,7 +90,7 @@ export function Navbar() {
 					href="#top"
 					className={`group inline-flex items-center gap-2.5 rounded-full border px-2.5 py-1.5 pr-3.5 transition-all duration-300 ${
 						scrolled
-							? "border-[var(--border-soft)] bg-[var(--header-surface)] shadow-md backdrop-blur-xl"
+							? "border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 shadow-md md:bg-[var(--header-surface)] md:backdrop-blur-xl"
 							: "border-transparent bg-transparent hover:border-[var(--border-soft)] hover:bg-[var(--header-surface)]/70"
 					}`}
 				>
@@ -113,7 +114,7 @@ export function Navbar() {
 
 				{/* Zone 2: Center Floating Frosted Capsule (md+) */}
 				<div
-					className={`hidden items-center gap-1 rounded-full border p-1.5 backdrop-blur-xl transition-all duration-300 md:flex ${
+					className={`hidden items-center gap-1 rounded-full border p-1.5 transition-all duration-300 md:flex md:backdrop-blur-xl ${
 						scrolled
 							? "border-[var(--border-strong)]/40 bg-[var(--header-surface)] shadow-xl"
 							: "border-[var(--border-soft)] bg-[var(--header-surface)]/80 shadow-md"
@@ -165,7 +166,7 @@ export function Navbar() {
 							theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
 						}
 						aria-pressed={theme === "light"}
-						className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--header-surface)] text-[var(--ink)] shadow-sm backdrop-blur-xl transition-colors hover:border-[var(--violet)] hover:text-[var(--violet-ink)]"
+						className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 text-[var(--ink)] shadow-sm transition-colors hover:border-[var(--violet)] hover:text-[var(--violet-ink)] md:bg-[var(--header-surface)] md:backdrop-blur-xl"
 					>
 						<AnimatePresence mode="wait" initial={false}>
 							<motion.span
@@ -206,7 +207,7 @@ export function Navbar() {
 						aria-label={
 							menuOpen ? "Close navigation menu" : "Open navigation menu"
 						}
-						className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--header-surface)] px-3.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[var(--ink)] shadow-sm backdrop-blur-xl md:hidden"
+						className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 px-3.5 font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[var(--ink)] shadow-sm md:hidden"
 					>
 						<span>{menuOpen ? "Close" : "Menu"}</span>
 						{menuOpen ? (
@@ -227,7 +228,7 @@ export function Navbar() {
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: -8, scale: 0.98 }}
 						transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-						className="mt-1 overflow-hidden rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 p-4 shadow-2xl backdrop-blur-xl md:hidden"
+						className="mt-1 overflow-hidden rounded-3xl border border-[var(--border-soft)] bg-[var(--bg-elevated)] p-4 shadow-2xl md:hidden"
 					>
 						<ul className="space-y-1">
 							{portfolioData.navLinks.map((link, index) => {

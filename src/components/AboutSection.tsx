@@ -39,7 +39,7 @@ export function AboutSection() {
 					whileInView={{ opacity: 1, x: 0 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-					className="signal-card flex flex-col justify-between overflow-hidden rounded-3xl lg:col-span-4"
+					className="signal-card flex min-w-0 flex-col justify-between overflow-hidden rounded-3xl lg:col-span-4"
 				>
 					<div className="flex items-center justify-between border-b border-[var(--border-soft)] bg-[var(--bg-subtle)] px-5 py-3 font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
 						<span>NODE PROFILE</span>
@@ -118,7 +118,7 @@ export function AboutSection() {
 				</motion.div>
 
 				{/* Right Open-Canvas Editorial Bio + Accented 3D Tilt Cards */}
-				<div className="flex flex-col justify-between gap-8 lg:col-span-8">
+				<div className="flex min-w-0 flex-col justify-between gap-8 lg:col-span-8">
 					<motion.div
 						initial={{ opacity: 0, y: 18 }}
 						whileInView={{ opacity: 1, y: 0 }}

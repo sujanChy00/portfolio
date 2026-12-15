@@ -313,7 +313,7 @@ export function ProjectsSection() {
 								delay: (index % 2) * 0.1,
 								ease: [0.22, 1, 0.36, 1],
 							}}
-							className={index % 2 === 1 ? "md:translate-y-4" : ""}
+							className={`min-w-0 ${index % 2 === 1 ? "md:translate-y-4" : ""}`}
 						>
 							<TiltCard3D
 								maxTilt={6}

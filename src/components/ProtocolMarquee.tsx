@@ -6,6 +6,7 @@ import {
 } from "motion/react";
 import { useRef } from "react";
 import { portfolioData } from "#/data/portfolio";
+import { useIsCompactViewport } from "#/hooks/useMobileDevice";
 
 /**
  * High-contrast editorial ticker band linking the Hero and About sections.
@@ -13,6 +14,8 @@ import { portfolioData } from "#/data/portfolio";
 export function ProtocolMarquee() {
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const shouldReduceMotion = useReducedMotion();
+	const isCompact = useIsCompactViewport();
+	const disableDrift = Boolean(shouldReduceMotion) || isCompact;
 	const { scrollYProgress } = useScroll({
 		target: containerRef,
 		offset: ["start end", "end start"],
@@ -27,7 +30,7 @@ export function ProtocolMarquee() {
 			className="relative overflow-hidden border-y border-[var(--border-strong)] bg-[var(--ink)] py-4 text-[var(--bg)]"
 		>
 			<motion.div
-				style={shouldReduceMotion ? undefined : { x: driftX }}
+				style={disableDrift ? undefined : { x: driftX }}
 				className="flex w-max"
 			>
 				<div className="animate-marquee flex shrink-0 items-center gap-8 pr-8">

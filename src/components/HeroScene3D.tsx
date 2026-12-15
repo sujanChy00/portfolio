@@ -96,22 +96,33 @@ export function HeroScene3D() {
 		let renderer: THREE.WebGLRenderer | null = null;
 		let frameId = 0;
 		let inView = true;
+		let isScrolling = false;
+		let scrollResumeTimer = 0;
 
 		try {
 			const width = container.clientWidth || 420;
 			const height = container.clientHeight || 300;
+			const isTouchOrSmall =
+				window.innerWidth < 768 ||
+				window.matchMedia("(pointer: coarse)").matches;
 
 			const scene = new THREE.Scene();
 			const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
 			camera.position.set(0, 0.1, 6.2);
 
 			renderer = new THREE.WebGLRenderer({
-				antialias: true,
+				antialias: !isTouchOrSmall,
 				alpha: true,
 				powerPreference: "high-performance",
 			});
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-			renderer.setSize(width, height);
+			renderer.setPixelRatio(
+				Math.min(window.devicePixelRatio, isTouchOrSmall ? 1.25 : 2),
+			);
+			renderer.setSize(width, height, false);
+			renderer.domElement.style.display = "block";
+			renderer.domElement.style.width = "100%";
+			renderer.domElement.style.height = "100%";
+			renderer.domElement.style.maxWidth = "100%";
 			renderer.setClearColor(0x000000, 0);
 			container.appendChild(renderer.domElement);
 
@@ -354,7 +365,7 @@ export function HeroScene3D() {
 						if (nextW > 0 && nextH > 0 && renderer) {
 							camera.aspect = nextW / nextH;
 							camera.updateProjectionMatrix();
-							renderer.setSize(nextW, nextH);
+							renderer.setSize(nextW, nextH, false);
 							if (reducedMotion) {
 								renderOnceRef.current?.();
 							}
@@ -376,9 +387,22 @@ export function HeroScene3D() {
 			}
 
 			const clock = new THREE.Clock();
+			const targetScaleVec = new THREE.Vector3();
+
+			const onScroll = () => {
+				if (!isTouchOrSmall) return;
+				isScrolling = true;
+				window.clearTimeout(scrollResumeTimer);
+				scrollResumeTimer = window.setTimeout(() => {
+					isScrolling = false;
+				}, 140);
+			};
+			if (isTouchOrSmall) {
+				window.addEventListener("scroll", onScroll, { passive: true });
+			}
 
 			const renderFrame = () => {
-				if (inView) {
+				if (inView && !isScrolling) {
 					const t = clock.getElapsedTime();
 					const activeIdx = selectedRef.current;
 					const activeHop = hopRef.current;
@@ -411,10 +435,8 @@ export function HeroScene3D() {
 						if (reducedMotion) {
 							mesh.scale.set(targetScale, targetScale, targetScale);
 						} else {
-							mesh.scale.lerp(
-								new THREE.Vector3(targetScale, targetScale, targetScale),
-								0.12,
-							);
+							targetScaleVec.set(targetScale, targetScale, targetScale);
+							mesh.scale.lerp(targetScaleVec, 0.12);
 							mesh.rotation.y = t * 0.6 + idx;
 						}
 
@@ -501,6 +523,10 @@ export function HeroScene3D() {
 			return () => {
 				renderOnceRef.current = null;
 				window.cancelAnimationFrame(frameId);
+				window.clearTimeout(scrollResumeTimer);
+				if (isTouchOrSmall) {
+					window.removeEventListener("scroll", onScroll);
+				}
 				if (typeof motionQuery.removeEventListener === "function") {
 					motionQuery.removeEventListener("change", onMotionChange);
 				} else {
@@ -594,23 +620,23 @@ export function HeroScene3D() {
 	};
 
 	return (
-		<div className="relative">
+		<div className="relative min-w-0 max-w-full">
 			{/* Open architectural 3D stage with registration corner brackets */}
-			<div className="corner-brackets relative rounded-3xl p-2 sm:p-3">
+			<div className="corner-brackets relative min-w-0 overflow-hidden rounded-3xl p-2 sm:p-3">
 				<div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
-					<div className="flex items-center gap-2">
+					<div className="flex min-w-0 items-center gap-2">
 						<Activity
-							className="h-4 w-4 text-[var(--lime-accent)]"
+							className="h-4 w-4 shrink-0 text-[var(--lime-accent)]"
 							aria-hidden="true"
 						/>
-						<span className="font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink)]">
+						<span className="truncate font-mono-tech text-[11px] font-semibold uppercase tracking-wider text-[var(--ink)] sm:text-xs">
 							{"3D Packet Core // Code → Wire"}
 						</span>
 					</div>
 					<button
 						type="button"
 						onClick={handleSendPacket}
-						className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--lime)] px-3.5 py-1 font-mono-tech text-xs font-bold text-[#090B12] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+						className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--lime)] px-3 py-1 font-mono-tech text-xs font-bold text-[#090B12] transition-transform hover:-translate-y-0.5 active:translate-y-0 sm:px-3.5"
 					>
 						<Send className="h-3 w-3" aria-hidden="true" />
 						{hopIndex !== null
@@ -619,7 +645,7 @@ export function HeroScene3D() {
 					</button>
 				</div>
 
-				<div className="relative">
+				<div className="relative w-full overflow-hidden">
 					<div
 						ref={mountRef}
 						onPointerDown={handlePointerDown}
@@ -628,10 +654,10 @@ export function HeroScene3D() {
 						onPointerLeave={handlePointerUp}
 						role="img"
 						aria-label="Interactive 3D network core showing five protocol nodes connected by curved packet streams. Drag to rotate."
-						className="h-64 w-full cursor-grab touch-none active:cursor-grabbing sm:h-80"
+						className="h-56 w-full cursor-grab touch-pan-y active:cursor-grabbing sm:h-80"
 					/>
 
-					<div className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-[var(--ink-muted)] backdrop-blur-sm">
+					<div className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/95 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-[var(--ink-muted)]">
 						<RotateCw className="h-3 w-3" aria-hidden="true" />
 						Drag 3D
 					</div>
@@ -639,7 +665,7 @@ export function HeroScene3D() {
 
 				{/* Accessible node selector pills */}
 				<fieldset
-					className="mt-1 flex flex-wrap justify-center gap-1.5 border-0 p-0"
+					className="mt-1 flex w-full min-w-0 flex-wrap justify-center gap-1.5 border-0 p-0"
 					aria-label="Inspect 3D network topology nodes"
 				>
 					{nodes.map((node, index) => {
@@ -650,10 +676,10 @@ export function HeroScene3D() {
 								type="button"
 								onClick={() => handleSelectNode(index)}
 								aria-pressed={isSelected}
-								className={`rounded-lg px-2.5 py-1 font-mono-tech text-[11px] font-semibold transition-colors ${
+								className={`rounded-lg px-2 py-1 font-mono-tech text-[11px] font-semibold transition-colors sm:px-2.5 ${
 									isSelected
 										? "bg-[var(--violet)] text-white shadow-sm"
-										: "border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 text-[var(--ink-muted)] backdrop-blur-sm hover:text-[var(--ink)]"
+										: "border border-[var(--border-soft)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
 								}`}
 							>
 								0{index + 1} {node.shortLabel}
@@ -663,20 +689,20 @@ export function HeroScene3D() {
 				</fieldset>
 			</div>
 
-			{/* Floating translucent Packet Inspector dock */}
+			{/* Floating Packet Inspector dock */}
 			<div
-				className="signal-card mt-3 rounded-2xl p-4 font-mono-tech text-xs backdrop-blur-md"
+				className="signal-card mt-3 min-w-0 rounded-2xl p-3.5 font-mono-tech text-xs sm:p-4"
 				aria-live="polite"
 			>
 				<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-					<span className="font-semibold text-[var(--ink)]">
+					<span className="min-w-0 break-words font-semibold text-[var(--ink)]">
 						NODE: {activeNode.label} ({activeNode.layer})
 					</span>
-					<span className="rounded bg-[var(--violet-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--violet-ink)]">
+					<span className="shrink-0 rounded bg-[var(--violet-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--violet-ink)]">
 						{activeNode.protocol}
 					</span>
 				</div>
-				<div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--ink-muted)]">
+				<div className="flex flex-wrap gap-x-4 gap-y-1 break-all text-[11px] text-[var(--ink-muted)]">
 					<span>SRC: {activeNode.source}</span>
 					<span>DST: {activeNode.destination}</span>
 					{burstCount > 0 ? (
@@ -685,7 +711,7 @@ export function HeroScene3D() {
 						</span>
 					) : null}
 				</div>
-				<p className="mt-2 font-sans text-xs leading-relaxed text-[var(--ink-muted)]">
+				<p className="mt-2 break-words font-sans text-xs leading-relaxed text-[var(--ink-muted)]">
 					{activeNode.note}
 				</p>
 			</div>
