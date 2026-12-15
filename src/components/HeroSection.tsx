@@ -1,5 +1,10 @@
 import { ArrowDownRight, ArrowUpRight, FileText, MapPin } from "lucide-react";
-import { motion, useScroll, useTransform } from "motion/react";
+import {
+	motion,
+	useReducedMotion,
+	useScroll,
+	useTransform,
+} from "motion/react";
 import { useRef } from "react";
 import { HeroScene3D } from "#/components/HeroScene3D";
 import { MagneticButton } from "#/components/MagneticButton";
@@ -13,6 +18,7 @@ import { portfolioData } from "#/data/portfolio";
 export function HeroSection() {
 	const { personal } = portfolioData;
 	const heroRef = useRef<HTMLElement | null>(null);
+	const shouldReduceMotion = useReducedMotion();
 
 	const nameParts = personal.fullName.trim().split(/\s+/);
 	const firstName = nameParts[0] ?? personal.fullName;
@@ -44,7 +50,10 @@ export function HeroSection() {
 			/>
 
 			<div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-				<motion.div style={{ y: leftY }} className="lg:col-span-7">
+				<motion.div
+					style={shouldReduceMotion ? undefined : { y: leftY }}
+					className="lg:col-span-7"
+				>
 					{/* Live "Currently" status pill */}
 					<motion.div
 						initial={{ opacity: 0, y: 14 }}
@@ -199,7 +208,7 @@ export function HeroSection() {
 
 				{/* Signature interactive 3D network core */}
 				<motion.div
-					style={{ y: sceneY }}
+					style={shouldReduceMotion ? undefined : { y: sceneY }}
 					initial={{ opacity: 0, scale: 0.94 }}
 					animate={{ opacity: 1, scale: 1 }}
 					transition={{

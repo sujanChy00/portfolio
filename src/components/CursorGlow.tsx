@@ -9,23 +9,47 @@ export function CursorGlow() {
 	const [coords, setCoords] = useState({ x: -400, y: -400 });
 
 	useEffect(() => {
-		const finePointer = window.matchMedia("(pointer: fine)").matches;
-		const reducedMotion = window.matchMedia(
-			"(prefers-reduced-motion: reduce)",
-		).matches;
-
-		if (!finePointer || reducedMotion) {
-			return;
-		}
-
-		setEnabled(true);
+		const pointerQuery = window.matchMedia("(pointer: fine)");
+		const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 		const onPointerMove = (event: PointerEvent) => {
 			setCoords({ x: event.clientX, y: event.clientY });
 		};
 
-		window.addEventListener("pointermove", onPointerMove, { passive: true });
-		return () => window.removeEventListener("pointermove", onPointerMove);
+		let listening = false;
+		const sync = () => {
+			const shouldEnable = pointerQuery.matches && !motionQuery.matches;
+			setEnabled(shouldEnable);
+			if (shouldEnable && !listening) {
+				window.addEventListener("pointermove", onPointerMove, {
+					passive: true,
+				});
+				listening = true;
+			} else if (!shouldEnable && listening) {
+				window.removeEventListener("pointermove", onPointerMove);
+				listening = false;
+			}
+		};
+
+		sync();
+
+		if (typeof pointerQuery.addEventListener === "function") {
+			pointerQuery.addEventListener("change", sync);
+			motionQuery.addEventListener("change", sync);
+			return () => {
+				if (listening) window.removeEventListener("pointermove", onPointerMove);
+				pointerQuery.removeEventListener("change", sync);
+				motionQuery.removeEventListener("change", sync);
+			};
+		}
+
+		pointerQuery.addListener(sync);
+		motionQuery.addListener(sync);
+		return () => {
+			if (listening) window.removeEventListener("pointermove", onPointerMove);
+			pointerQuery.removeListener(sync);
+			motionQuery.removeListener(sync);
+		};
 	}, []);
 
 	if (!enabled) return null;

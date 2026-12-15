@@ -2,7 +2,7 @@ import { Activity, RotateCw, Send } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { PacketTopology } from "#/components/PacketTopology";
-import { portfolioData, type AccentTone } from "#/data/portfolio";
+import { type AccentTone, portfolioData } from "#/data/portfolio";
 
 const NODE_COORDS_3D: Array<[number, number, number]> = [
 	[-1.95, 0.95, 0.75], // 01 APP
@@ -49,6 +49,7 @@ export function HeroScene3D() {
 	const selectedRef = useRef(0);
 	const hopRef = useRef<number | null>(null);
 	const shockwaveTriggerRef = useRef<number>(0);
+	const renderOnceRef = useRef<(() => void) | null>(null);
 	const dragRef = useRef({
 		dragging: false,
 		lastX: 0,
@@ -61,6 +62,7 @@ export function HeroScene3D() {
 
 	useEffect(() => {
 		selectedRef.current = selectedIndex;
+		renderOnceRef.current?.();
 	}, [selectedIndex]);
 
 	useEffect(() => {
@@ -68,6 +70,7 @@ export function HeroScene3D() {
 		if (hopIndex !== null) {
 			shockwaveTriggerRef.current = performance.now();
 		}
+		renderOnceRef.current?.();
 	}, [hopIndex]);
 
 	useEffect(() => {
@@ -113,12 +116,21 @@ export function HeroScene3D() {
 			container.appendChild(renderer.domElement);
 
 			const isDark = () => document.documentElement.classList.contains("dark");
-			const reducedMotion = window.matchMedia(
-				"(prefers-reduced-motion: reduce)",
-			).matches;
+			const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+			let reducedMotion = motionQuery.matches;
+
+			const onContextLost = (event: Event) => {
+				event.preventDefault();
+				window.cancelAnimationFrame(frameId);
+				setWebglFailed(true);
+			};
+			renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
 			// 3D Lighting Rig
-			const ambientLight = new THREE.AmbientLight(0xffffff, isDark() ? 0.9 : 1.15);
+			const ambientLight = new THREE.AmbientLight(
+				0xffffff,
+				isDark() ? 0.9 : 1.15,
+			);
 			scene.add(ambientLight);
 
 			const violetLight = new THREE.PointLight(0x8b5cf6, 22, 18);
@@ -322,6 +334,9 @@ export function HeroScene3D() {
 						haloMat.color.setHex(hex);
 					}
 				});
+				if (reducedMotion) {
+					renderOnceRef.current?.();
+				}
 			};
 
 			const themeObserver = new MutationObserver(syncTheme);
@@ -330,40 +345,51 @@ export function HeroScene3D() {
 				attributeFilter: ["class"],
 			});
 
-			const resizeObserver = new ResizeObserver((entries) => {
-				for (const entry of entries) {
-					const nextW = entry.contentRect.width;
-					const nextH = entry.contentRect.height;
-					if (nextW > 0 && nextH > 0 && renderer) {
-						camera.aspect = nextW / nextH;
-						camera.updateProjectionMatrix();
-						renderer.setSize(nextW, nextH);
+			let resizeObserver: ResizeObserver | null = null;
+			if (typeof ResizeObserver !== "undefined") {
+				resizeObserver = new ResizeObserver((entries) => {
+					for (const entry of entries) {
+						const nextW = entry.contentRect.width;
+						const nextH = entry.contentRect.height;
+						if (nextW > 0 && nextH > 0 && renderer) {
+							camera.aspect = nextW / nextH;
+							camera.updateProjectionMatrix();
+							renderer.setSize(nextW, nextH);
+							if (reducedMotion) {
+								renderOnceRef.current?.();
+							}
+						}
 					}
-				}
-			});
-			resizeObserver.observe(container);
+				});
+				resizeObserver.observe(container);
+			}
 
-			const viewObserver = new IntersectionObserver(
-				(entries) => {
-					inView = entries[0]?.isIntersecting ?? true;
-				},
-				{ threshold: 0.05 },
-			);
-			viewObserver.observe(container);
+			let viewObserver: IntersectionObserver | null = null;
+			if (typeof IntersectionObserver !== "undefined") {
+				viewObserver = new IntersectionObserver(
+					(entries) => {
+						inView = entries[0]?.isIntersecting ?? true;
+					},
+					{ threshold: 0.05 },
+				);
+				viewObserver.observe(container);
+			}
 
 			const clock = new THREE.Clock();
 
-			const animate = () => {
+			const renderFrame = () => {
 				if (inView) {
 					const t = clock.getElapsedTime();
 					const activeIdx = selectedRef.current;
 					const activeHop = hopRef.current;
 
-					coreMesh.rotation.y = t * 0.35;
-					coreMesh.rotation.x = t * 0.2;
-					cageMesh.rotation.y = -t * 0.22;
-					orbitRing.rotation.z = t * 0.18;
-					sparkRing.rotation.y = t * 0.12;
+					if (!reducedMotion) {
+						coreMesh.rotation.y = t * 0.35;
+						coreMesh.rotation.x = t * 0.2;
+						cageMesh.rotation.y = -t * 0.22;
+						orbitRing.rotation.z = t * 0.18;
+						sparkRing.rotation.y = t * 0.12;
+					}
 
 					const drag = dragRef.current;
 					if (!drag.dragging && !reducedMotion) {
@@ -371,23 +397,34 @@ export function HeroScene3D() {
 					}
 					const targetRotX = drag.rotX + drag.hoverY * 0.25;
 					const targetRotY = drag.rotY + drag.hoverX * 0.32;
-					rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
-					rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
+					if (reducedMotion) {
+						rig.rotation.x = drag.rotX;
+						rig.rotation.y = drag.rotY;
+					} else {
+						rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
+						rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
+					}
 
 					nodeMeshes.forEach((mesh, idx) => {
 						const isActive = idx === activeIdx;
 						const targetScale = isActive ? 1.38 : 1;
-						mesh.scale.lerp(
-							new THREE.Vector3(targetScale, targetScale, targetScale),
-							0.12,
-						);
-						mesh.rotation.y = t * 0.6 + idx;
+						if (reducedMotion) {
+							mesh.scale.set(targetScale, targetScale, targetScale);
+						} else {
+							mesh.scale.lerp(
+								new THREE.Vector3(targetScale, targetScale, targetScale),
+								0.12,
+							);
+							mesh.rotation.y = t * 0.6 + idx;
+						}
 
 						const halo = haloMeshes[idx];
 						if (halo) {
 							halo.lookAt(camera.position);
 							const pulse = isActive
-								? 1.28 + Math.sin(t * 4.5) * 0.16
+								? reducedMotion
+									? 1.28
+									: 1.28 + Math.sin(t * 4.5) * 0.16
 								: 0.92;
 							halo.scale.set(pulse, pulse, pulse);
 							if (halo.material instanceof THREE.MeshBasicMaterial) {
@@ -414,14 +451,20 @@ export function HeroScene3D() {
 						burstMesh.visible = true;
 						const targetNode = nodeMeshes[activeHop];
 						if (targetNode) {
-							burstMesh.position.lerp(targetNode.position, 0.28);
-							shockMesh.position.copy(targetNode.position);
-							shockMesh.lookAt(camera.position);
-							const age = (performance.now() - shockwaveTriggerRef.current) / 480;
-							const clamped = Math.min(Math.max(age, 0), 1);
-							const ringScale = 1 + clamped * 1.9;
-							shockMesh.scale.set(ringScale, ringScale, ringScale);
-							shockMat.opacity = (1 - clamped) * 0.85;
+							if (reducedMotion) {
+								burstMesh.position.copy(targetNode.position);
+								shockMat.opacity = 0;
+							} else {
+								burstMesh.position.lerp(targetNode.position, 0.28);
+								shockMesh.position.copy(targetNode.position);
+								shockMesh.lookAt(camera.position);
+								const age =
+									(performance.now() - shockwaveTriggerRef.current) / 480;
+								const clamped = Math.min(Math.max(age, 0), 1);
+								const ringScale = 1 + clamped * 1.9;
+								shockMesh.scale.set(ringScale, ringScale, ringScale);
+								shockMat.opacity = (1 - clamped) * 0.85;
+							}
 						}
 					} else {
 						burstMesh.visible = false;
@@ -430,18 +473,45 @@ export function HeroScene3D() {
 
 					renderer?.render(scene, camera);
 				}
+			};
 
+			renderOnceRef.current = renderFrame;
+
+			const animate = () => {
+				renderFrame();
 				if (!reducedMotion) {
 					frameId = window.requestAnimationFrame(animate);
 				}
 			};
 
+			const onMotionChange = () => {
+				reducedMotion = motionQuery.matches;
+				window.cancelAnimationFrame(frameId);
+				animate();
+			};
+
+			if (typeof motionQuery.addEventListener === "function") {
+				motionQuery.addEventListener("change", onMotionChange);
+			} else {
+				motionQuery.addListener(onMotionChange);
+			}
+
 			animate();
 
 			return () => {
+				renderOnceRef.current = null;
 				window.cancelAnimationFrame(frameId);
-				resizeObserver.disconnect();
-				viewObserver.disconnect();
+				if (typeof motionQuery.removeEventListener === "function") {
+					motionQuery.removeEventListener("change", onMotionChange);
+				} else {
+					motionQuery.removeListener(onMotionChange);
+				}
+				renderer?.domElement.removeEventListener(
+					"webglcontextlost",
+					onContextLost,
+				);
+				resizeObserver?.disconnect();
+				viewObserver?.disconnect();
 				themeObserver.disconnect();
 				coreGeo.dispose();
 				coreMat.dispose();
@@ -493,10 +563,8 @@ export function HeroScene3D() {
 	const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
 		const rect = event.currentTarget.getBoundingClientRect();
 		if (rect.width > 0 && rect.height > 0) {
-			dragRef.current.hoverX =
-				(event.clientX - rect.left) / rect.width - 0.5;
-			dragRef.current.hoverY =
-				(event.clientY - rect.top) / rect.height - 0.5;
+			dragRef.current.hoverX = (event.clientX - rect.left) / rect.width - 0.5;
+			dragRef.current.hoverY = (event.clientY - rect.top) / rect.height - 0.5;
 		}
 		if (dragRef.current.dragging) {
 			const dx = event.clientX - dragRef.current.lastX;
@@ -505,6 +573,7 @@ export function HeroScene3D() {
 			dragRef.current.rotX += dy * 0.01;
 			dragRef.current.lastX = event.clientX;
 			dragRef.current.lastY = event.clientY;
+			renderOnceRef.current?.();
 		}
 	};
 

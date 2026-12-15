@@ -25,11 +25,29 @@ export function MagneticButton({
 	const springY = useSpring(y, { stiffness: 320, damping: 20, mass: 0.4 });
 
 	useEffect(() => {
-		const finePointer = window.matchMedia("(pointer: fine)").matches;
-		const reducedMotion = window.matchMedia(
-			"(prefers-reduced-motion: reduce)",
-		).matches;
-		setEnabled(finePointer && !reducedMotion);
+		const pointerQuery = window.matchMedia("(pointer: fine)");
+		const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+		const sync = () => {
+			setEnabled(pointerQuery.matches && !motionQuery.matches);
+		};
+		sync();
+
+		if (typeof pointerQuery.addEventListener === "function") {
+			pointerQuery.addEventListener("change", sync);
+			motionQuery.addEventListener("change", sync);
+			return () => {
+				pointerQuery.removeEventListener("change", sync);
+				motionQuery.removeEventListener("change", sync);
+			};
+		}
+
+		pointerQuery.addListener(sync);
+		motionQuery.addListener(sync);
+		return () => {
+			pointerQuery.removeListener(sync);
+			motionQuery.removeListener(sync);
+		};
 	}, []);
 
 	const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {

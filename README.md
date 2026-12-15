@@ -59,7 +59,6 @@ src/
     portfolio.ts              # Centralized editable content & SEO metadata
   hooks/
     useTheme.ts               # Dark/light mode persistence
-    useReveal.ts              # Reduced-motion-safe scroll reveal observer
   components/
     Navbar.tsx                # Sticky header, gliding active pill, theme toggle
     CursorGlow.tsx            # Fine-pointer ambient cursor spotlight

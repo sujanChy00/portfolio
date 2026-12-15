@@ -1,4 +1,9 @@
-import { motion, useScroll, useTransform } from "motion/react";
+import {
+	motion,
+	useReducedMotion,
+	useScroll,
+	useTransform,
+} from "motion/react";
 import { useRef } from "react";
 import { portfolioData } from "#/data/portfolio";
 
@@ -7,6 +12,7 @@ import { portfolioData } from "#/data/portfolio";
  */
 export function ProtocolMarquee() {
 	const containerRef = useRef<HTMLDivElement | null>(null);
+	const shouldReduceMotion = useReducedMotion();
 	const { scrollYProgress } = useScroll({
 		target: containerRef,
 		offset: ["start end", "end start"],
@@ -20,7 +26,10 @@ export function ProtocolMarquee() {
 			aria-hidden="true"
 			className="relative overflow-hidden border-y border-[var(--border-strong)] bg-[var(--ink)] py-4 text-[var(--bg)]"
 		>
-			<motion.div style={{ x: driftX }} className="flex w-max">
+			<motion.div
+				style={shouldReduceMotion ? undefined : { x: driftX }}
+				className="flex w-max"
+			>
 				<div className="animate-marquee flex shrink-0 items-center gap-8 pr-8">
 					{portfolioData.marqueeItems.map((item) => (
 						<span
