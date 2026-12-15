@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type ThemeMode = "dark" | "light";
 
-const STORAGE_KEY = "alexbuilds-theme";
+const STORAGE_KEY = "portfolio-theme";
 
 /**
  * Manages dark/light theme state safely for SSR.

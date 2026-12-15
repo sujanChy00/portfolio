@@ -4,7 +4,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { portfolioData } from "#/data/portfolio";
 import appCss from "../styles.css?url";
 
-const THEME_INIT_SCRIPT = `(function(){try{var k='alexbuilds-theme';var s=localStorage.getItem(k);var r=document.documentElement;if(s==='light'){r.classList.remove('dark');}else{r.classList.add('dark');}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var k='portfolio-theme';var s=localStorage.getItem(k);var r=document.documentElement;if(s==='light'){r.classList.remove('dark');}else{r.classList.add('dark');}}catch(e){}})();`;
 
 export const Route = createRootRoute({
 	head: () => ({

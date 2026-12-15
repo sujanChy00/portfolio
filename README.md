@@ -1,4 +1,4 @@
-# Alex Sharma (`@alexbuilds`) — Personal Portfolio
+# Sujan Chaudhary (`@sujanbuilds`) — Personal Portfolio
 
 A bold, creative personal portfolio built for a software developer expanding into networking (CCNA path). Designed around the **"Code & Cables"** theme with dark/light mode support, expressive typography (`Syne`, `Plus Jakarta Sans`, `JetBrains Mono`), accessible scroll reveals, and an interactive **Packet Trace** topology diagram.
 

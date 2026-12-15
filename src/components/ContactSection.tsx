@@ -106,7 +106,7 @@ export function ContactSection() {
 	return (
 		<section
 			id="contact"
-			aria-label="Contact Alex Sharma"
+			aria-label={`Contact ${portfolioData.personal.fullName}`}
 			className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
 		>
 			<SectionDivider
@@ -246,7 +246,7 @@ export function ContactSection() {
 									aria-describedby={
 										errors.name ? "contact-name-error" : undefined
 									}
-									placeholder="Alex Rivera"
+									placeholder="Your name"
 									className="w-full rounded-xl border border-[var(--border-soft)] bg-[var(--bg)] px-3.5 py-2.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/60"
 								/>
 								{errors.name ? (

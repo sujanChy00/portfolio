@@ -100,10 +100,10 @@ export interface TopologyNode {
 export const portfolioData = {
 	seo: {
 		title:
-			"Alex Sharma (@alexbuilds) — Software Developer & Networking Learner",
+			"Sujan Chaudhary (@sujanbuilds) — Software Developer & Networking Learner",
 		description:
-			"Portfolio of Alex Sharma (@alexbuilds), a software developer in Kathmandu, Nepal expanding into networking on the CCNA path. I build software, then I learn how it travels.",
-		url: "https://alexbuilds.example.com",
+			"Portfolio of Sujan Chaudhary (@sujanbuilds), a software developer in Kathmandu, Nepal expanding into networking on the CCNA path. I build software, then I learn how it travels.",
+		url: "https://sujanbuilds.example.com",
 		ogLocale: "en_US",
 		themeColor: "#090B12",
 	},
@@ -133,8 +133,8 @@ export const portfolioData = {
 	],
 
 	personal: {
-		fullName: "Alex Sharma",
-		handle: "@alexbuilds",
+		fullName: "Sujan Chaudhary",
+		handle: "@sujanbuilds",
 		location: "Kathmandu, Nepal",
 		currently:
 			"Working as a software developer and studying networking (CCNA path) in my spare time",
@@ -186,7 +186,7 @@ export const portfolioData = {
 			label: "DNS / TLS",
 			layer: "L7 · Resolution",
 			protocol: "HTTPS · UDP/53",
-			source: "alexbuilds.dev",
+			source: "sujanbuilds.dev",
 			destination: "203.0.113.42",
 			note: "Hostname resolves via DNS before an encrypted TLS session is established.",
 			tone: "violet",
@@ -466,7 +466,7 @@ export const portfolioData = {
 	] satisfies JourneyStep[],
 
 	contact: {
-		email: "alex@example.com",
+		email: "suzu9050@gmail.com",
 		heading: "Let's build something that connects.",
 		subtext:
 			"Open to software engineering conversations, networking study notes, and projects where code meets infrastructure.",
@@ -476,33 +476,33 @@ export const portfolioData = {
 			{
 				id: "github",
 				label: "GitHub",
-				handle: "@alexbuilds",
-				href: "https://github.com/alexbuilds",
+				handle: "@sujanbuilds",
+				href: "https://github.com/sujanbuilds",
 			},
 			{
 				id: "linkedin",
 				label: "LinkedIn",
-				handle: "in/alexbuilds",
-				href: "https://linkedin.com/in/alexbuilds",
+				handle: "in/sujanbuilds",
+				href: "https://linkedin.com/in/sujanbuilds",
 			},
 			{
 				id: "twitter",
 				label: "X / Twitter",
-				handle: "@alexbuilds",
-				href: "https://x.com/alexbuilds",
+				handle: "@sujanbuilds",
+				href: "https://x.com/sujanbuilds",
 			},
 			{
 				id: "devto",
 				label: "Dev.to",
-				handle: "dev.to/alexbuilds",
-				href: "https://dev.to/alexbuilds",
+				handle: "dev.to/sujanbuilds",
+				href: "https://dev.to/sujanbuilds",
 			},
 		] satisfies SocialLink[],
 	},
 
 	footer: {
-		copyrightName: "Alex Sharma",
-		handle: "@alexbuilds",
+		copyrightName: "Sujan Chaudhary",
+		handle: "@sujanbuilds",
 		note: "Code & cables · Built in Kathmandu, Nepal.",
 	},
 } as const;
