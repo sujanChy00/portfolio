@@ -1,14 +1,46 @@
 import { ArrowUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { portfolioData } from "#/data/portfolio";
 
 /**
  * Section 8: Footer
  * Copyright notice, quick jump navigation, smooth back-to-top button,
- * and an editorial oversized background watermark.
+ * and a full-width aspect-ratio-locked background watermark.
  */
 export function Footer() {
 	const currentYear = new Date().getFullYear();
 	const watermark = portfolioData.footer.handle.toUpperCase();
+	const textRef = useRef<SVGTextElement | null>(null);
+	const [viewBox, setViewBox] = useState("0 0 1140 110");
+
+	useEffect(() => {
+		const updateViewBox = () => {
+			const el = textRef.current;
+			if (!el) return;
+			try {
+				const box = el.getBBox();
+				if (box.width > 0 && box.height > 0) {
+					setViewBox(
+						`${box.x - 4} ${box.y - 2} ${box.width + 8} ${box.height + 4}`,
+					);
+				}
+			} catch {
+				// Ignore SVG measurement errors in non-DOM environments
+			}
+		};
+
+		updateViewBox();
+		let cancelled = false;
+		if ("fonts" in document) {
+			document.fonts.ready.then(() => {
+				if (!cancelled) updateViewBox();
+			});
+		}
+
+		return () => {
+			cancelled = true;
+		};
+	}, []);
 
 	const handleBackToTop = () => {
 		const reduced = window.matchMedia(
@@ -59,12 +91,27 @@ export function Footer() {
 				</button>
 			</div>
 
-			{/* Clipped studio watermark */}
-			<div
-				aria-hidden="true"
-				className="pointer-events-none select-none text-center font-display text-[15vw] font-extrabold leading-[0.75] tracking-tighter text-[var(--ink)] opacity-[0.035] sm:text-[11vw]"
-			>
-				{watermark}
+			{/* Full-width aspect-ratio-locked studio watermark */}
+			<div aria-hidden="true" className="w-full px-2 pb-2 sm:px-4">
+				<svg
+					aria-hidden="true"
+					viewBox={viewBox}
+					preserveAspectRatio="xMidYMid meet"
+					className="pointer-events-none block h-auto w-full select-none text-[var(--ink)] opacity-[0.06]"
+				>
+					<text
+						ref={textRef}
+						x="0"
+						y="90"
+						fill="currentColor"
+						fontSize="100"
+						fontWeight="800"
+						letterSpacing="-0.03em"
+						style={{ fontFamily: "var(--font-display)" }}
+					>
+						{watermark}
+					</text>
+				</svg>
 			</div>
 		</footer>
 	);
