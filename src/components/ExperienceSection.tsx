@@ -7,7 +7,8 @@ import { portfolioData } from "#/data/portfolio";
 
 /**
  * Section 3: Experience & Credentials
- * Scroll-scrubbed vertical packet-route timeline + 3D tilt credential cards.
+ * Architectural editorial rows along the scroll-drawn neon route line,
+ * contrasted with 3D-tilted education and certification cards below.
  */
 export function ExperienceSection() {
 	const { experience, education } = portfolioData;
@@ -37,7 +38,7 @@ export function ExperienceSection() {
 				tone="coral"
 			/>
 
-			{/* Scroll-drawn vertical timeline */}
+			{/* Scroll-drawn vertical editorial timeline */}
 			<div ref={timelineRef} className="relative pl-6 sm:pl-10">
 				<div
 					className="absolute bottom-4 left-2.5 top-3 w-0.5 bg-[var(--border-soft)] sm:left-4"
@@ -49,7 +50,7 @@ export function ExperienceSection() {
 					aria-hidden="true"
 				/>
 
-				<ol className="space-y-6">
+				<ol className="divide-y divide-[var(--border-soft)] border-y border-[var(--border-soft)]">
 					{experience.map((job, idx) => (
 						<motion.li
 							key={job.id}
@@ -61,12 +62,12 @@ export function ExperienceSection() {
 								delay: idx * 0.08,
 								ease: [0.22, 1, 0.36, 1],
 							}}
-							className="relative"
+							className="group relative py-7 transition-colors hover:bg-[var(--bg-elevated)]/45 sm:px-4 sm:py-8"
 						>
 							{/* Timeline node */}
 							<span
 								aria-hidden="true"
-								className={`absolute -left-[1.38rem] top-6 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--bg)] sm:-left-[2.02rem] ${
+								className={`absolute -left-[1.38rem] top-9 flex h-4 w-4 items-center justify-center rounded-full border-2 border-[var(--bg)] sm:-left-[2.02rem] ${
 									job.current ? "bg-[var(--lime)]" : "bg-[var(--violet)]"
 								}`}
 							>
@@ -75,8 +76,15 @@ export function ExperienceSection() {
 								) : null}
 							</span>
 
-							<article className="signal-card-interactive rounded-3xl p-6 sm:p-7">
-								<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+							<article className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:items-start lg:gap-6">
+								{/* Ghost numeral + Role lockup */}
+								<div className="flex items-start gap-4 lg:col-span-5">
+									<span
+										aria-hidden="true"
+										className="font-display text-3xl font-extrabold leading-none text-[var(--border-strong)] opacity-60 transition-opacity group-hover:text-[var(--violet)] group-hover:opacity-100 sm:text-4xl"
+									>
+										0{idx + 1}
+									</span>
 									<div>
 										<div className="flex flex-wrap items-center gap-2.5">
 											<h3 className="font-display text-xl font-bold text-[var(--ink)] sm:text-2xl">
@@ -92,18 +100,20 @@ export function ExperienceSection() {
 											<Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
 											{job.company}
 										</p>
+										<div className="mt-2">
+											<span className="inline-block rounded-lg border border-[var(--border-soft)] bg-[var(--bg-elevated)] px-2.5 py-0.5 font-mono-tech text-xs font-medium text-[var(--ink-muted)]">
+												{job.dates}
+											</span>
+										</div>
 									</div>
-
-									<span className="w-fit rounded-xl border border-[var(--border-soft)] bg-[var(--bg-subtle)] px-3 py-1 font-mono-tech text-xs font-medium text-[var(--ink-muted)]">
-										{job.dates}
-									</span>
 								</div>
 
-								<ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+								{/* Highlights */}
+								<ul className="grid gap-2.5 sm:grid-cols-2 lg:col-span-7">
 									{job.highlights.map((item) => (
 										<li
 											key={item}
-											className="flex items-start gap-2 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)] px-3.5 py-2.5 text-sm leading-snug text-[var(--ink-muted)]"
+											className="flex items-start gap-2.5 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 px-4 py-3 text-sm leading-snug text-[var(--ink-muted)]"
 										>
 											<span
 												className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--coral)]"
@@ -120,7 +130,7 @@ export function ExperienceSection() {
 			</div>
 
 			{/* Education & Certifications */}
-			<div className="mt-12">
+			<div className="mt-14">
 				<h3 className="mb-4 font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
 					Education &amp; Certifications
 				</h3>

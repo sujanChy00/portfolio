@@ -317,21 +317,29 @@ export function ProjectsSection() {
 						>
 							<TiltCard3D
 								maxTilt={6}
-								className="group signal-card flex h-full flex-col justify-between rounded-3xl p-6 hover:border-[var(--violet)]"
+								className="group signal-card glow-border-hover flex h-full flex-col justify-between rounded-3xl p-6"
 							>
 								<div>
 									{/* Header graphic banner */}
 									<div className="mb-5 overflow-hidden rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-subtle)] px-3 py-2">
 										<div className="mb-1 flex items-center justify-between px-1">
-											<span
-												className="rounded-md px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider"
-												style={{
-													backgroundColor: tone.badgeBg,
-													color: tone.badgeText,
-												}}
-											>
-												{project.category}
-											</span>
+											<div className="flex items-center gap-2">
+												<span
+													aria-hidden="true"
+													className="font-mono-tech text-xs font-bold text-[var(--ink-muted)]"
+												>
+													0{index + 1}
+												</span>
+												<span
+													className="rounded-md px-2 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-wider"
+													style={{
+														backgroundColor: tone.badgeBg,
+														color: tone.badgeText,
+													}}
+												>
+													{project.category}
+												</span>
+											</div>
 											<span className="font-mono-tech text-[11px] text-[var(--ink-muted)]">
 												{project.layerTag}
 											</span>

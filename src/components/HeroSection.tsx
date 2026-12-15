@@ -7,12 +7,16 @@ import { portfolioData } from "#/data/portfolio";
 
 /**
  * Section 1: Hero
- * Staggered spring entrance, magnetic CTAs, scroll-scrubbed parallax depth,
- * and the interactive 3D Three.js Network Core.
+ * Monumental editorial poster typography, soft ambient radial mesh glow,
+ * magnetic CTAs, scroll-scrubbed parallax, and the interactive 3D Network Core.
  */
 export function HeroSection() {
 	const { personal } = portfolioData;
 	const heroRef = useRef<HTMLElement | null>(null);
+
+	const nameParts = personal.fullName.trim().split(/\s+/);
+	const firstName = nameParts[0] ?? personal.fullName;
+	const restName = nameParts.slice(1).join(" ");
 
 	const { scrollYProgress } = useScroll({
 		target: heroRef,
@@ -27,9 +31,19 @@ export function HeroSection() {
 			id="top"
 			ref={heroRef}
 			aria-label="Introduction"
-			className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pt-16"
+			className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-24 sm:pt-16 lg:px-8 lg:pt-20"
 		>
-			<div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+			{/* Soft ambient mesh glow behind Hero */}
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute -left-24 top-0 h-80 w-80 rounded-full bg-[var(--violet-soft)] blur-3xl sm:h-[28rem] sm:w-[28rem]"
+			/>
+			<div
+				aria-hidden="true"
+				className="pointer-events-none absolute right-0 top-12 h-72 w-72 rounded-full bg-[var(--lime-bg)] blur-3xl sm:h-96 sm:w-96"
+			/>
+
+			<div className="relative grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
 				<motion.div style={{ y: leftY }} className="lg:col-span-7">
 					{/* Live "Currently" status pill */}
 					<motion.div
@@ -73,19 +87,26 @@ export function HeroSection() {
 						</span>
 					</motion.div>
 
-					{/* Oversized display name */}
+					{/* Monumental two-tone poster display name */}
 					<motion.h1
-						initial={{ opacity: 0, y: 20 }}
+						initial={{ opacity: 0, y: 22 }}
 						animate={{ opacity: 1, y: 0 }}
 						transition={{
 							duration: 0.55,
 							delay: 0.14,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="font-display text-5xl font-extrabold tracking-tight text-[var(--ink)] sm:text-6xl lg:text-[4.5rem] lg:leading-[0.98]"
+						className="font-display text-6xl font-extrabold tracking-tight text-[var(--ink)] sm:text-7xl lg:text-[5.25rem] lg:leading-[0.92]"
 					>
-						{personal.fullName}
-						<span className="text-[var(--violet)]">.</span>
+						<span className="block">{firstName}</span>
+						{restName ? (
+							<span className="block">
+								<span className="editorial-stroke-text">{restName}</span>
+								<span className="text-[var(--lime-accent)]">.</span>
+							</span>
+						) : (
+							<span className="text-[var(--lime-accent)]">.</span>
+						)}
 					</motion.h1>
 
 					{/* Expressive tagline */}
@@ -97,7 +118,7 @@ export function HeroSection() {
 							delay: 0.22,
 							ease: [0.22, 1, 0.36, 1],
 						}}
-						className="mt-5 max-w-2xl font-display text-2xl font-bold leading-snug tracking-tight text-[var(--ink)] sm:text-3xl"
+						className="mt-6 max-w-2xl font-display text-2xl font-bold leading-snug tracking-tight text-[var(--ink)] sm:text-3xl"
 					>
 						{personal.tagline ===
 						"I build software, then I learn how it travels." ? (

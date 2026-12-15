@@ -54,7 +54,12 @@ export function JourneySection() {
 
 			<div
 				ref={cardRef}
-				className="signal-card relative overflow-hidden rounded-3xl p-6 sm:p-8"
+				className="signal-card corner-brackets relative overflow-hidden rounded-3xl p-6 sm:p-8"
+				style={{
+					backgroundImage:
+						"linear-gradient(to right, var(--grid-line) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)",
+					backgroundSize: "24px 24px",
+				}}
 			>
 				{/* Scroll-drawn gradient progress track */}
 				<div
@@ -84,7 +89,7 @@ export function JourneySection() {
 									delay: index * 0.08,
 									ease: [0.22, 1, 0.36, 1],
 								}}
-								className="relative flex flex-col justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)] p-5 transition-colors hover:border-[var(--violet)]"
+								className="glow-border-hover relative flex flex-col justify-between rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)]/95 p-5 backdrop-blur-sm"
 							>
 								<div>
 									<div className="mb-3 flex items-center justify-between gap-2">

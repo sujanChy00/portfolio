@@ -2,7 +2,7 @@ import { Activity, RotateCw, Send } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { PacketTopology } from "#/components/PacketTopology";
-import { type AccentTone, portfolioData } from "#/data/portfolio";
+import { portfolioData, type AccentTone } from "#/data/portfolio";
 
 const NODE_COORDS_3D: Array<[number, number, number]> = [
 	[-1.95, 0.95, 0.75], // 01 APP
@@ -22,6 +22,8 @@ const EDGE_PAIRS: Array<[number, number]> = [
 	[0, 2],
 ];
 
+const SPARK_COUNT = 90;
+
 function toneToHex(tone: AccentTone, isDark: boolean) {
 	if (tone === "lime") return isDark ? 0xb8ff3b : 0x15803d;
 	if (tone === "coral") return isDark ? 0xff5a5f : 0xe11d48;
@@ -30,9 +32,10 @@ function toneToHex(tone: AccentTone, isDark: boolean) {
 
 /**
  * Signature 3D interactive network core built with Three.js.
- * Users can drag to orbit, click protocol node pills to inspect hops,
- * and dispatch animated 3D packet bursts across the topology.
- * Automatically falls back to the 2D SVG PacketTopology if WebGL fails.
+ * Features illuminated MeshStandardMaterial geometry, orbital starlight
+ * micro-sparks, pointer drag-to-orbit, node inspection, and animated
+ * 3D packet bursts with shockwave rings.
+ * Falls back cleanly to 2D SVG PacketTopology if WebGL is unavailable.
  */
 export function HeroScene3D() {
 	const nodes = portfolioData.topologyNodes;
@@ -43,7 +46,6 @@ export function HeroScene3D() {
 	const [hopIndex, setHopIndex] = useState<number | null>(null);
 	const [burstCount, setBurstCount] = useState(0);
 
-	// Refs synced for the Three.js loop without re-creating the scene
 	const selectedRef = useRef(0);
 	const hopRef = useRef<number | null>(null);
 	const shockwaveTriggerRef = useRef<number>(0);
@@ -68,12 +70,11 @@ export function HeroScene3D() {
 		}
 	}, [hopIndex]);
 
-	// Sequential hop progression for "Send Packet"
 	useEffect(() => {
 		if (hopIndex === null) return;
 
 		const timer = window.setTimeout(() => {
-			if (hopIndex < nodes.length - 1) {
+			if (hopIndex < portfolioData.topologyNodes.length - 1) {
 				const next = hopIndex + 1;
 				setHopIndex(next);
 				setSelectedIndex(next);
@@ -95,11 +96,11 @@ export function HeroScene3D() {
 
 		try {
 			const width = container.clientWidth || 420;
-			const height = container.clientHeight || 280;
+			const height = container.clientHeight || 300;
 
 			const scene = new THREE.Scene();
 			const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
-			camera.position.set(0, 0.1, 6.4);
+			camera.position.set(0, 0.1, 6.2);
 
 			renderer = new THREE.WebGLRenderer({
 				antialias: true,
@@ -116,52 +117,102 @@ export function HeroScene3D() {
 				"(prefers-reduced-motion: reduce)",
 			).matches;
 
+			// 3D Lighting Rig
+			const ambientLight = new THREE.AmbientLight(0xffffff, isDark() ? 0.9 : 1.15);
+			scene.add(ambientLight);
+
+			const violetLight = new THREE.PointLight(0x8b5cf6, 22, 18);
+			violetLight.position.set(-4, 3.5, 4);
+			scene.add(violetLight);
+
+			const limeLight = new THREE.PointLight(0xb8ff3b, 18, 18);
+			limeLight.position.set(4, -2.5, 3.5);
+			scene.add(limeLight);
+
+			const coralLight = new THREE.PointLight(0xff5a5f, 12, 16);
+			coralLight.position.set(0, -4, -3);
+			scene.add(coralLight);
+
 			const rig = new THREE.Group();
 			scene.add(rig);
 
-			// Central crystalline core & geodesic wireframe cage
-			const coreGeo = new THREE.IcosahedronGeometry(0.74, 0);
-			const coreMat = new THREE.MeshBasicMaterial({
+			// Illuminated Central Core + Geodesic Wireframe Cage
+			const coreGeo = new THREE.IcosahedronGeometry(0.76, 0);
+			const coreMat = new THREE.MeshStandardMaterial({
 				color: isDark() ? 0x8b5cf6 : 0x6d28d9,
+				emissive: isDark() ? 0x5b21b6 : 0x4c1d95,
+				emissiveIntensity: 0.45,
+				metalness: 0.35,
+				roughness: 0.2,
 				transparent: true,
-				opacity: 0.24,
+				opacity: 0.82,
 			});
 			const coreMesh = new THREE.Mesh(coreGeo, coreMat);
 			rig.add(coreMesh);
 
-			const cageGeo = new THREE.IcosahedronGeometry(1.08, 1);
+			const cageGeo = new THREE.IcosahedronGeometry(1.12, 1);
 			const cageMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0xb8ff3b : 0x15803d,
 				wireframe: true,
 				transparent: true,
-				opacity: isDark() ? 0.32 : 0.25,
+				opacity: isDark() ? 0.36 : 0.28,
 			});
 			const cageMesh = new THREE.Mesh(cageGeo, cageMat);
 			rig.add(cageMesh);
 
 			// Equatorial orbital ring
-			const orbitGeo = new THREE.TorusGeometry(2.35, 0.015, 10, 72);
+			const orbitGeo = new THREE.TorusGeometry(2.42, 0.016, 12, 80);
 			const orbitMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0x8b5cf6 : 0x6d28d9,
 				transparent: true,
-				opacity: 0.3,
+				opacity: 0.34,
 			});
 			const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
 			orbitRing.rotation.x = Math.PI * 0.38;
 			rig.add(orbitRing);
 
-			// Protocol Nodes + Halos
-			const nodeGeo = new THREE.SphereGeometry(0.18, 18, 18);
-			const haloGeo = new THREE.TorusGeometry(0.32, 0.022, 10, 32);
+			// Orbital starlight micro-sparks around the core
+			const sparkPositions = new Float32Array(SPARK_COUNT * 3);
+			for (let i = 0; i < SPARK_COUNT; i++) {
+				const i3 = i * 3;
+				const theta = (i * 2.39996) % (Math.PI * 2);
+				const r = 2.0 + ((i * 7) % 12) * 0.11;
+				sparkPositions[i3] = Math.cos(theta) * r;
+				sparkPositions[i3 + 1] = (((i % 9) - 4) / 4) * 1.1;
+				sparkPositions[i3 + 2] = Math.sin(theta) * r;
+			}
+			const sparkGeo = new THREE.BufferGeometry();
+			sparkGeo.setAttribute(
+				"position",
+				new THREE.BufferAttribute(sparkPositions, 3),
+			);
+			const sparkMat = new THREE.PointsMaterial({
+				color: isDark() ? 0xb8ff3b : 0x6d28d9,
+				size: 0.055,
+				transparent: true,
+				opacity: 0.65,
+			});
+			const sparkRing = new THREE.Points(sparkGeo, sparkMat);
+			rig.add(sparkRing);
+
+			// Illuminated Protocol Nodes + Halos
+			const nodeGeo = new THREE.OctahedronGeometry(0.21, 1);
+			const haloGeo = new THREE.TorusGeometry(0.34, 0.022, 10, 32);
 			const nodeMeshes: THREE.Mesh[] = [];
 			const haloMeshes: THREE.Mesh[] = [];
-			const nodeMats: THREE.MeshBasicMaterial[] = [];
+			const nodeMats: THREE.MeshStandardMaterial[] = [];
 
 			portfolioData.topologyNodes.forEach((node, idx) => {
 				const coords = NODE_COORDS_3D[idx] ?? [0, 0, 0];
 				const colorHex = toneToHex(node.tone, isDark());
 
-				const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+				const mat = new THREE.MeshStandardMaterial({
+					color: colorHex,
+					emissive: colorHex,
+					emissiveIntensity: 0.35,
+					metalness: 0.35,
+					roughness: 0.22,
+				});
 				nodeMats.push(mat);
 
 				const mesh = new THREE.Mesh(nodeGeo, mat);
@@ -183,7 +234,6 @@ export function HeroScene3D() {
 			});
 
 			// Curved 3D fiber-optic links & continuous traveling packet spheres
-			const curves: THREE.QuadraticBezierCurve3[] = [];
 			const edgeGeos: THREE.BufferGeometry[] = [];
 			const edgeMats: THREE.LineBasicMaterial[] = [];
 			const ambientPackets: Array<{
@@ -192,7 +242,7 @@ export function HeroScene3D() {
 				speed: number;
 				offset: number;
 			}> = [];
-			const ambientPacketGeo = new THREE.SphereGeometry(0.065, 10, 10);
+			const ambientPacketGeo = new THREE.SphereGeometry(0.068, 10, 10);
 			const ambientPacketMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0xb8ff3b : 0x15803d,
 			});
@@ -206,12 +256,10 @@ export function HeroScene3D() {
 					.clone()
 					.add(end)
 					.multiplyScalar(0.5)
-					.add(new THREE.Vector3(0, 0.38, 0.35));
+					.add(new THREE.Vector3(0, 0.4, 0.38));
 
 				const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-				curves.push(curve);
-
-				const pts = curve.getPoints(28);
+				const pts = curve.getPoints(30);
 				const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
 				const lineMat = new THREE.LineBasicMaterial({
 					color: isDark() ? 0x8b5cf6 : 0x6d28d9,
@@ -233,7 +281,7 @@ export function HeroScene3D() {
 			});
 
 			// Burst tracer sphere + expanding shockwave ring for "Send Packet"
-			const burstGeo = new THREE.SphereGeometry(0.13, 14, 14);
+			const burstGeo = new THREE.SphereGeometry(0.14, 14, 14);
 			const burstMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0xb8ff3b : 0xe11d48,
 			});
@@ -241,7 +289,7 @@ export function HeroScene3D() {
 			burstMesh.visible = false;
 			rig.add(burstMesh);
 
-			const shockGeo = new THREE.TorusGeometry(0.36, 0.025, 10, 32);
+			const shockGeo = new THREE.TorusGeometry(0.38, 0.025, 10, 32);
 			const shockMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0xb8ff3b : 0xe11d48,
 				transparent: true,
@@ -250,19 +298,25 @@ export function HeroScene3D() {
 			const shockMesh = new THREE.Mesh(shockGeo, shockMat);
 			rig.add(shockMesh);
 
-			// Live theme sync
 			const syncTheme = () => {
 				const dark = isDark();
+				ambientLight.intensity = dark ? 0.9 : 1.15;
 				coreMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
+				coreMat.emissive.setHex(dark ? 0x5b21b6 : 0x4c1d95);
 				cageMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
 				orbitMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
+				sparkMat.color.setHex(dark ? 0xb8ff3b : 0x6d28d9);
 				ambientPacketMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
 				burstMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
 				shockMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
 
 				portfolioData.topologyNodes.forEach((node, idx) => {
 					const hex = toneToHex(node.tone, dark);
-					nodeMats[idx]?.color.setHex(hex);
+					const mat = nodeMats[idx];
+					if (mat) {
+						mat.color.setHex(hex);
+						mat.emissive.setHex(hex);
+					}
 					const haloMat = haloMeshes[idx]?.material;
 					if (haloMat instanceof THREE.MeshBasicMaterial) {
 						haloMat.color.setHex(hex);
@@ -309,8 +363,8 @@ export function HeroScene3D() {
 					coreMesh.rotation.x = t * 0.2;
 					cageMesh.rotation.y = -t * 0.22;
 					orbitRing.rotation.z = t * 0.18;
+					sparkRing.rotation.y = t * 0.12;
 
-					// Smoothly track pointer drag/hover + gentle auto-drift
 					const drag = dragRef.current;
 					if (!drag.dragging && !reducedMotion) {
 						drag.rotY += 0.0024;
@@ -320,7 +374,6 @@ export function HeroScene3D() {
 					rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
 					rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
 
-					// Highlight selected node halo
 					nodeMeshes.forEach((mesh, idx) => {
 						const isActive = idx === activeIdx;
 						const targetScale = isActive ? 1.38 : 1;
@@ -328,11 +381,14 @@ export function HeroScene3D() {
 							new THREE.Vector3(targetScale, targetScale, targetScale),
 							0.12,
 						);
+						mesh.rotation.y = t * 0.6 + idx;
 
 						const halo = haloMeshes[idx];
 						if (halo) {
 							halo.lookAt(camera.position);
-							const pulse = isActive ? 1.25 + Math.sin(t * 4.5) * 0.16 : 0.92;
+							const pulse = isActive
+								? 1.28 + Math.sin(t * 4.5) * 0.16
+								: 0.92;
 							halo.scale.set(pulse, pulse, pulse);
 							if (halo.material instanceof THREE.MeshBasicMaterial) {
 								halo.material.opacity = isActive ? 0.95 : 0.35;
@@ -340,7 +396,6 @@ export function HeroScene3D() {
 						}
 					});
 
-					// Ambient continuous packets
 					if (!reducedMotion) {
 						for (const p of ambientPackets) {
 							const progress = (t * p.speed + p.offset) % 1;
@@ -348,7 +403,6 @@ export function HeroScene3D() {
 						}
 					}
 
-					// Edge emphasis when connected to selected node
 					EDGE_PAIRS.forEach(([aIdx, bIdx], idx) => {
 						const mat = edgeMats[idx];
 						if (!mat) return;
@@ -356,7 +410,6 @@ export function HeroScene3D() {
 						mat.opacity = connected ? 0.9 : 0.28;
 					});
 
-					// Burst tracer & shockwave ring during "Send Packet"
 					if (activeHop !== null) {
 						burstMesh.visible = true;
 						const targetNode = nodeMeshes[activeHop];
@@ -364,8 +417,7 @@ export function HeroScene3D() {
 							burstMesh.position.lerp(targetNode.position, 0.28);
 							shockMesh.position.copy(targetNode.position);
 							shockMesh.lookAt(camera.position);
-							const age =
-								(performance.now() - shockwaveTriggerRef.current) / 480;
+							const age = (performance.now() - shockwaveTriggerRef.current) / 480;
 							const clamped = Math.min(Math.max(age, 0), 1);
 							const ringScale = 1 + clamped * 1.9;
 							shockMesh.scale.set(ringScale, ringScale, ringScale);
@@ -397,6 +449,8 @@ export function HeroScene3D() {
 				cageMat.dispose();
 				orbitGeo.dispose();
 				orbitMat.dispose();
+				sparkGeo.dispose();
+				sparkMat.dispose();
 				nodeGeo.dispose();
 				haloGeo.dispose();
 				for (const m of nodeMats) m.dispose();
@@ -439,8 +493,10 @@ export function HeroScene3D() {
 	const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
 		const rect = event.currentTarget.getBoundingClientRect();
 		if (rect.width > 0 && rect.height > 0) {
-			dragRef.current.hoverX = (event.clientX - rect.left) / rect.width - 0.5;
-			dragRef.current.hoverY = (event.clientY - rect.top) / rect.height - 0.5;
+			dragRef.current.hoverX =
+				(event.clientX - rect.left) / rect.width - 0.5;
+			dragRef.current.hoverY =
+				(event.clientY - rect.top) / rect.height - 0.5;
 		}
 		if (dragRef.current.dragging) {
 			const dx = event.clientX - dragRef.current.lastX;
@@ -469,51 +525,52 @@ export function HeroScene3D() {
 	};
 
 	return (
-		<div className="signal-card relative overflow-hidden rounded-3xl p-4 sm:p-6">
-			{/* Header status bar */}
-			<div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-soft)] pb-3">
-				<div className="flex items-center gap-2">
-					<Activity
-						className="h-4 w-4 text-[var(--lime-accent)]"
-						aria-hidden="true"
-					/>
-					<span className="font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink)]">
-						{"3D Packet Core // Code → Wire"}
-					</span>
+		<div className="relative">
+			{/* Open architectural 3D stage with registration corner brackets */}
+			<div className="corner-brackets relative rounded-3xl p-2 sm:p-3">
+				<div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+					<div className="flex items-center gap-2">
+						<Activity
+							className="h-4 w-4 text-[var(--lime-accent)]"
+							aria-hidden="true"
+						/>
+						<span className="font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink)]">
+							{"3D Packet Core // Code → Wire"}
+						</span>
+					</div>
+					<button
+						type="button"
+						onClick={handleSendPacket}
+						className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--lime)] px-3.5 py-1 font-mono-tech text-xs font-bold text-[#090B12] transition-transform hover:-translate-y-0.5 active:translate-y-0"
+					>
+						<Send className="h-3 w-3" aria-hidden="true" />
+						{hopIndex !== null
+							? `Hop ${hopIndex + 1}/${nodes.length}...`
+							: "Send Packet"}
+					</button>
 				</div>
-				<button
-					type="button"
-					onClick={handleSendPacket}
-					className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--lime)] px-3 py-1 font-mono-tech text-xs font-bold text-[#090B12] transition-transform hover:-translate-y-0.5 active:translate-y-0"
-				>
-					<Send className="h-3 w-3" aria-hidden="true" />
-					{hopIndex !== null
-						? `Hop ${hopIndex + 1}/${nodes.length}...`
-						: "Send Packet"}
-				</button>
-			</div>
 
-			{/* 3D WebGL Viewport */}
-			<div className="relative rounded-2xl border border-[var(--border-soft)] bg-[var(--bg-subtle)] p-2">
-				<div
-					ref={mountRef}
-					onPointerDown={handlePointerDown}
-					onPointerMove={handlePointerMove}
-					onPointerUp={handlePointerUp}
-					onPointerLeave={handlePointerUp}
-					role="img"
-					aria-label="Interactive 3D network core showing five protocol nodes connected by curved packet streams. Drag to rotate."
-					className="h-64 w-full cursor-grab touch-none active:cursor-grabbing sm:h-72"
-				/>
+				<div className="relative">
+					<div
+						ref={mountRef}
+						onPointerDown={handlePointerDown}
+						onPointerMove={handlePointerMove}
+						onPointerUp={handlePointerUp}
+						onPointerLeave={handlePointerUp}
+						role="img"
+						aria-label="Interactive 3D network core showing five protocol nodes connected by curved packet streams. Drag to rotate."
+						className="h-64 w-full cursor-grab touch-none active:cursor-grabbing sm:h-80"
+					/>
 
-				<div className="pointer-events-none absolute right-4 top-4 inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-[var(--ink-muted)] backdrop-blur-sm">
-					<RotateCw className="h-3 w-3" aria-hidden="true" />
-					Drag 3D
+					<div className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 px-2.5 py-1 font-mono-tech text-[10px] font-semibold text-[var(--ink-muted)] backdrop-blur-sm">
+						<RotateCw className="h-3 w-3" aria-hidden="true" />
+						Drag 3D
+					</div>
 				</div>
 
 				{/* Accessible node selector pills */}
 				<fieldset
-					className="mt-2 flex flex-wrap gap-1.5 border-0 px-1 pb-1"
+					className="mt-1 flex flex-wrap justify-center gap-1.5 border-0 p-0"
 					aria-label="Inspect 3D network topology nodes"
 				>
 					{nodes.map((node, index) => {
@@ -526,8 +583,8 @@ export function HeroScene3D() {
 								aria-pressed={isSelected}
 								className={`rounded-lg px-2.5 py-1 font-mono-tech text-[11px] font-semibold transition-colors ${
 									isSelected
-										? "bg-[var(--violet)] text-white"
-										: "border border-[var(--border-soft)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+										? "bg-[var(--violet)] text-white shadow-sm"
+										: "border border-[var(--border-soft)] bg-[var(--bg-elevated)]/80 text-[var(--ink-muted)] backdrop-blur-sm hover:text-[var(--ink)]"
 								}`}
 							>
 								0{index + 1} {node.shortLabel}
@@ -537,9 +594,9 @@ export function HeroScene3D() {
 				</fieldset>
 			</div>
 
-			{/* Live Packet Inspector Readout */}
+			{/* Floating translucent Packet Inspector dock */}
 			<div
-				className="mt-3 rounded-2xl border border-[var(--border-soft)] bg-[var(--bg)] p-3.5 font-mono-tech text-xs"
+				className="signal-card mt-3 rounded-2xl p-4 font-mono-tech text-xs backdrop-blur-md"
 				aria-live="polite"
 			>
 				<div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">

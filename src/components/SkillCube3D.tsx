@@ -20,8 +20,8 @@ const LAYER_CONFIG: Array<{
 
 /**
  * Interactive 3D stacked OSI/Stack sculpture embedded in the Skills section.
- * Reacts smoothly in real time as the user filters between Development,
- * Tools, and Networking tracks.
+ * Features illuminated translucent slabs and staggered rising 3D packet cubes
+ * reacting dynamically to the active skill track filter.
  */
 export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 	const containerRef = useRef<HTMLDivElement | null>(null);
@@ -63,6 +63,18 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 				"(prefers-reduced-motion: reduce)",
 			).matches;
 
+			// Dual-tone 3D lighting
+			const ambient = new THREE.AmbientLight(0xffffff, isDark() ? 0.95 : 1.15);
+			scene.add(ambient);
+
+			const topLight = new THREE.PointLight(0x8b5cf6, 14, 14);
+			topLight.position.set(2, 3.5, 3);
+			scene.add(topLight);
+
+			const bottomLight = new THREE.PointLight(0xb8ff3b, 14, 14);
+			bottomLight.position.set(-2, -3.5, 3);
+			scene.add(bottomLight);
+
 			const stackGroup = new THREE.Group();
 			scene.add(stackGroup);
 
@@ -71,10 +83,14 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 
 			const slabs = LAYER_CONFIG.map((cfg) => {
 				const hex = isDark() ? cfg.darkColor : cfg.lightColor;
-				const fillMat = new THREE.MeshBasicMaterial({
+				const fillMat = new THREE.MeshStandardMaterial({
 					color: hex,
+					emissive: hex,
+					emissiveIntensity: 0.25,
+					metalness: 0.25,
+					roughness: 0.25,
 					transparent: true,
-					opacity: 0.2,
+					opacity: 0.26,
 				});
 				const edgeMat = new THREE.LineBasicMaterial({
 					color: hex,
@@ -101,22 +117,32 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 			const pillar = new THREE.Mesh(pillarGeo, pillarMat);
 			stackGroup.add(pillar);
 
-			const pulseGeo = new THREE.SphereGeometry(0.11, 12, 12);
-			const pulseMat = new THREE.MeshBasicMaterial({
+			// 3 tiny staggered rising 3D packet cubes
+			const cubeGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+			const cubeMat = new THREE.MeshBasicMaterial({
 				color: isDark() ? 0xb8ff3b : 0x15803d,
 			});
-			const pulseOrb = new THREE.Mesh(pulseGeo, pulseMat);
-			stackGroup.add(pulseOrb);
+			const packetCubes = [
+				{ mesh: new THREE.Mesh(cubeGeo, cubeMat), x: 0, z: 0, phase: 0 },
+				{ mesh: new THREE.Mesh(cubeGeo, cubeMat), x: 0.55, z: -0.45, phase: 2.1 },
+				{ mesh: new THREE.Mesh(cubeGeo, cubeMat), x: -0.55, z: 0.45, phase: 4.2 },
+			];
+			for (const item of packetCubes) {
+				item.mesh.position.set(item.x, 0, item.z);
+				stackGroup.add(item.mesh);
+			}
 
 			const syncTheme = () => {
 				const dark = isDark();
+				ambient.intensity = dark ? 0.95 : 1.15;
 				for (const s of slabs) {
 					const hex = dark ? s.cfg.darkColor : s.cfg.lightColor;
 					s.fillMat.color.setHex(hex);
+					s.fillMat.emissive.setHex(hex);
 					s.edgeMat.color.setHex(hex);
 				}
 				pillarMat.color.setHex(dark ? 0xb8ff3b : 0x6d28d9);
-				pulseMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
+				cubeMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
 			};
 
 			const themeObserver = new MutationObserver(syncTheme);
@@ -167,7 +193,11 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 					if (!reducedMotion) {
 						stackGroup.rotation.y = t * 0.38 + hoverX * 0.6;
 						stackGroup.rotation.x = hoverY * 0.25;
-						pulseOrb.position.y = Math.sin(t * 2.4) * 1.15;
+						for (const item of packetCubes) {
+							item.mesh.position.y = Math.sin(t * 2.1 + item.phase) * 1.15;
+							item.mesh.rotation.y = t * 1.4;
+							item.mesh.rotation.x = t * 0.9;
+						}
 					}
 
 					for (const s of slabs) {
@@ -184,7 +214,7 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 						s.group.position.y += (targetY - s.group.position.y) * 0.12;
 
 						s.fillMat.opacity +=
-							((isFocused ? 0.38 : isSelected ? 0.2 : 0.06) -
+							((isFocused ? 0.42 : isSelected ? 0.26 : 0.08) -
 								s.fillMat.opacity) *
 							0.12;
 						s.edgeMat.opacity +=
@@ -211,8 +241,8 @@ export function SkillCube3D({ activeFilter }: SkillCube3DProps) {
 				edgeGeo.dispose();
 				pillarGeo.dispose();
 				pillarMat.dispose();
-				pulseGeo.dispose();
-				pulseMat.dispose();
+				cubeGeo.dispose();
+				cubeMat.dispose();
 				for (const s of slabs) {
 					s.fillMat.dispose();
 					s.edgeMat.dispose();

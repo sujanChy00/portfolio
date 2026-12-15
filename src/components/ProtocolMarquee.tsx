@@ -3,8 +3,7 @@ import { useRef } from "react";
 import { portfolioData } from "#/data/portfolio";
 
 /**
- * Kinetic horizontal protocol marquee strip linking the Hero and About sections.
- * Combines a continuous infinite CSS marquee loop with subtle scroll-linked drift.
+ * High-contrast editorial ticker band linking the Hero and About sections.
  */
 export function ProtocolMarquee() {
 	const containerRef = useRef<HTMLDivElement | null>(null);
@@ -13,34 +12,34 @@ export function ProtocolMarquee() {
 		offset: ["start end", "end start"],
 	});
 
-	const driftX = useTransform(scrollYProgress, [0, 1], [32, -32]);
+	const driftX = useTransform(scrollYProgress, [0, 1], [36, -36]);
 
 	return (
 		<div
 			ref={containerRef}
 			aria-hidden="true"
-			className="relative overflow-hidden border-y border-[var(--border-soft)] bg-[var(--bg-elevated)]/70 py-3.5 backdrop-blur-sm"
+			className="relative overflow-hidden border-y border-[var(--border-strong)] bg-[var(--ink)] py-4 text-[var(--bg)]"
 		>
 			<motion.div style={{ x: driftX }} className="flex w-max">
-				<div className="animate-marquee flex shrink-0 items-center gap-6 pr-6">
+				<div className="animate-marquee flex shrink-0 items-center gap-8 pr-8">
 					{portfolioData.marqueeItems.map((item) => (
 						<span
 							key={`a-${item}`}
-							className="inline-flex items-center gap-3 font-mono-tech text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)] sm:text-sm"
+							className="inline-flex items-center gap-4 font-display text-sm font-bold uppercase tracking-wider sm:text-base"
 						>
-							<span className="h-1.5 w-1.5 rounded-full bg-[var(--lime)]" />
-							<span className="text-[var(--ink)]">{item}</span>
+							<span className="h-2 w-2 rounded-full bg-[var(--lime)]" />
+							<span>{item}</span>
 						</span>
 					))}
 				</div>
-				<div className="animate-marquee flex shrink-0 items-center gap-6 pr-6">
+				<div className="animate-marquee flex shrink-0 items-center gap-8 pr-8">
 					{portfolioData.marqueeItems.map((item) => (
 						<span
 							key={`b-${item}`}
-							className="inline-flex items-center gap-3 font-mono-tech text-xs font-semibold uppercase tracking-widest text-[var(--ink-muted)] sm:text-sm"
+							className="inline-flex items-center gap-4 font-display text-sm font-bold uppercase tracking-wider sm:text-base"
 						>
-							<span className="h-1.5 w-1.5 rounded-full bg-[var(--violet)]" />
-							<span className="text-[var(--ink)]">{item}</span>
+							<span className="h-2 w-2 rounded-full bg-[var(--violet)]" />
+							<span>{item}</span>
 						</span>
 					))}
 				</div>

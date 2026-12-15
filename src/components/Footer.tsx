@@ -3,10 +3,12 @@ import { portfolioData } from "#/data/portfolio";
 
 /**
  * Section 8: Footer
- * Copyright notice, quick jump navigation, and smooth back-to-top button.
+ * Copyright notice, quick jump navigation, smooth back-to-top button,
+ * and an editorial oversized background watermark.
  */
 export function Footer() {
 	const currentYear = new Date().getFullYear();
+	const watermark = portfolioData.footer.handle.toUpperCase();
 
 	const handleBackToTop = () => {
 		const reduced = window.matchMedia(
@@ -16,8 +18,8 @@ export function Footer() {
 	};
 
 	return (
-		<footer className="border-t border-[var(--border-soft)] bg-[var(--bg-elevated)]/85">
-			<div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+		<footer className="relative overflow-hidden border-t border-[var(--border-soft)] bg-[var(--bg-elevated)]/85">
+			<div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6 px-4 py-12 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
 				<div>
 					<p className="font-display text-lg font-extrabold text-[var(--ink)]">
 						{portfolioData.footer.copyrightName}{" "}
@@ -55,6 +57,14 @@ export function Footer() {
 					Back to top
 					<ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
 				</button>
+			</div>
+
+			{/* Clipped studio watermark */}
+			<div
+				aria-hidden="true"
+				className="pointer-events-none select-none text-center font-display text-[15vw] font-extrabold leading-[0.75] tracking-tighter text-[var(--ink)] opacity-[0.035] sm:text-[11vw]"
+			>
+				{watermark}
 			</div>
 		</footer>
 	);

@@ -25,6 +25,7 @@ function Home() {
 	return (
 		<MotionConfig reducedMotion="user">
 			<div className="relative min-h-screen">
+				<div aria-hidden="true" className="noise-overlay" />
 				<ScrollField3D />
 				<ScrollProgressBar />
 				<CursorGlow />

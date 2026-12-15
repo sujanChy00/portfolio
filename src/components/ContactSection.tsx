@@ -219,7 +219,7 @@ export function ContactSection() {
 					whileInView={{ opacity: 1, x: 0 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.5, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-					className="signal-card rounded-3xl p-6 sm:p-8 lg:col-span-7"
+					className="signal-card corner-brackets rounded-3xl p-6 backdrop-blur-md sm:p-8 lg:col-span-7"
 				>
 					<form onSubmit={handleSubmit} noValidate className="space-y-4">
 						<div className="grid gap-4 sm:grid-cols-2">

@@ -52,7 +52,7 @@ export function SkillsSection() {
 					whileInView={{ opacity: 1, scale: 1 }}
 					viewport={{ once: true, amount: 0.2 }}
 					transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-					className="signal-card flex flex-col justify-between rounded-3xl p-5 lg:col-span-4"
+					className="signal-card corner-brackets flex flex-col justify-between rounded-3xl p-5 lg:col-span-4"
 				>
 					<div className="flex items-center justify-between border-b border-[var(--border-soft)] pb-2.5">
 						<span className="inline-flex items-center gap-2 font-mono-tech text-xs font-semibold uppercase tracking-wider text-[var(--ink)]">
