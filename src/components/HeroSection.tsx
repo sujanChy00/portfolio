@@ -99,6 +99,7 @@ export function HeroSection() {
 							<img
 								src={personal.avatarPath}
 								alt={personal.fullName}
+								decoding="async"
 								width={36}
 								height={36}
 								className="h-9 w-9 shrink-0 rounded-full border-2 border-[var(--violet)] object-cover"

@@ -56,6 +56,7 @@ export function AboutSection() {
 								src={personal.avatarPath}
 								alt={personal.fullName}
 								loading="lazy"
+								decoding="async"
 								width={480}
 								height={360}
 								className="h-full w-full object-cover object-center"

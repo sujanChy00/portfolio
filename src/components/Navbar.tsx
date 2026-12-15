@@ -99,6 +99,7 @@ export function Navbar() {
 							<img
 								src={portfolioData.personal.avatarPath}
 								alt={portfolioData.personal.fullName}
+								decoding="async"
 								width={32}
 								height={32}
 								className="h-full w-full rounded-full object-cover"

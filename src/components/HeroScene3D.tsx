@@ -1,6 +1,6 @@
 import { Activity, RotateCw, Send } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import * as THREE from "three";
+import type * as ThreeTypes from "three";
 import { PacketTopology } from "#/components/PacketTopology";
 import { type AccentTone, portfolioData } from "#/data/portfolio";
 
@@ -93,485 +93,504 @@ export function HeroScene3D() {
 		const container = mountRef.current;
 		if (!container) return;
 
-		let renderer: THREE.WebGLRenderer | null = null;
-		let frameId = 0;
-		let inView = true;
-		let isScrolling = false;
-		let scrollResumeTimer = 0;
+		let disposed = false;
+		let cleanupScene: (() => void) | undefined;
 
-		try {
-			const width = container.clientWidth || 420;
-			const height = container.clientHeight || 300;
-			const isTouchOrSmall =
-				window.innerWidth < 768 ||
-				window.matchMedia("(pointer: coarse)").matches;
+		const init = async () => {
+			let renderer: ThreeTypes.WebGLRenderer | null = null;
+			let frameId = 0;
+			let inView = true;
+			let isScrolling = false;
+			let scrollResumeTimer = 0;
 
-			const scene = new THREE.Scene();
-			const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
-			camera.position.set(0, 0.1, 6.2);
+			try {
+				const THREE = await import("three");
+				if (disposed) return;
 
-			renderer = new THREE.WebGLRenderer({
-				antialias: !isTouchOrSmall,
-				alpha: true,
-				powerPreference: "high-performance",
-			});
-			renderer.setPixelRatio(
-				Math.min(window.devicePixelRatio, isTouchOrSmall ? 1.25 : 2),
-			);
-			renderer.setSize(width, height, false);
-			renderer.domElement.style.display = "block";
-			renderer.domElement.style.width = "100%";
-			renderer.domElement.style.height = "100%";
-			renderer.domElement.style.maxWidth = "100%";
-			renderer.setClearColor(0x000000, 0);
-			container.appendChild(renderer.domElement);
+				const width = container.clientWidth || 420;
+				const height = container.clientHeight || 300;
+				const isTouchOrSmall =
+					window.innerWidth < 768 ||
+					window.matchMedia("(pointer: coarse)").matches;
 
-			const isDark = () => document.documentElement.classList.contains("dark");
-			const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-			let reducedMotion = motionQuery.matches;
+				const scene = new THREE.Scene();
+				const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
+				camera.position.set(0, 0.1, 6.2);
 
-			const onContextLost = (event: Event) => {
-				event.preventDefault();
-				window.cancelAnimationFrame(frameId);
-				setWebglFailed(true);
-			};
-			renderer.domElement.addEventListener("webglcontextlost", onContextLost);
-
-			// 3D Lighting Rig
-			const ambientLight = new THREE.AmbientLight(
-				0xffffff,
-				isDark() ? 0.9 : 1.15,
-			);
-			scene.add(ambientLight);
-
-			const violetLight = new THREE.PointLight(0x8b5cf6, 22, 18);
-			violetLight.position.set(-4, 3.5, 4);
-			scene.add(violetLight);
-
-			const limeLight = new THREE.PointLight(0xb8ff3b, 18, 18);
-			limeLight.position.set(4, -2.5, 3.5);
-			scene.add(limeLight);
-
-			const coralLight = new THREE.PointLight(0xff5a5f, 12, 16);
-			coralLight.position.set(0, -4, -3);
-			scene.add(coralLight);
-
-			const rig = new THREE.Group();
-			scene.add(rig);
-
-			// Illuminated Central Core + Geodesic Wireframe Cage
-			const coreGeo = new THREE.IcosahedronGeometry(0.76, 0);
-			const coreMat = new THREE.MeshStandardMaterial({
-				color: isDark() ? 0x8b5cf6 : 0x6d28d9,
-				emissive: isDark() ? 0x5b21b6 : 0x4c1d95,
-				emissiveIntensity: 0.45,
-				metalness: 0.35,
-				roughness: 0.2,
-				transparent: true,
-				opacity: 0.82,
-			});
-			const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-			rig.add(coreMesh);
-
-			const cageGeo = new THREE.IcosahedronGeometry(1.12, 1);
-			const cageMat = new THREE.MeshBasicMaterial({
-				color: isDark() ? 0xb8ff3b : 0x15803d,
-				wireframe: true,
-				transparent: true,
-				opacity: isDark() ? 0.36 : 0.28,
-			});
-			const cageMesh = new THREE.Mesh(cageGeo, cageMat);
-			rig.add(cageMesh);
-
-			// Equatorial orbital ring
-			const orbitGeo = new THREE.TorusGeometry(2.42, 0.016, 12, 80);
-			const orbitMat = new THREE.MeshBasicMaterial({
-				color: isDark() ? 0x8b5cf6 : 0x6d28d9,
-				transparent: true,
-				opacity: 0.34,
-			});
-			const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
-			orbitRing.rotation.x = Math.PI * 0.38;
-			rig.add(orbitRing);
-
-			// Orbital starlight micro-sparks around the core
-			const sparkPositions = new Float32Array(SPARK_COUNT * 3);
-			for (let i = 0; i < SPARK_COUNT; i++) {
-				const i3 = i * 3;
-				const theta = (i * 2.39996) % (Math.PI * 2);
-				const r = 2.0 + ((i * 7) % 12) * 0.11;
-				sparkPositions[i3] = Math.cos(theta) * r;
-				sparkPositions[i3 + 1] = (((i % 9) - 4) / 4) * 1.1;
-				sparkPositions[i3 + 2] = Math.sin(theta) * r;
-			}
-			const sparkGeo = new THREE.BufferGeometry();
-			sparkGeo.setAttribute(
-				"position",
-				new THREE.BufferAttribute(sparkPositions, 3),
-			);
-			const sparkMat = new THREE.PointsMaterial({
-				color: isDark() ? 0xb8ff3b : 0x6d28d9,
-				size: 0.055,
-				transparent: true,
-				opacity: 0.65,
-			});
-			const sparkRing = new THREE.Points(sparkGeo, sparkMat);
-			rig.add(sparkRing);
-
-			// Illuminated Protocol Nodes + Halos
-			const nodeGeo = new THREE.OctahedronGeometry(0.21, 1);
-			const haloGeo = new THREE.TorusGeometry(0.34, 0.022, 10, 32);
-			const nodeMeshes: THREE.Mesh[] = [];
-			const haloMeshes: THREE.Mesh[] = [];
-			const nodeMats: THREE.MeshStandardMaterial[] = [];
-
-			portfolioData.topologyNodes.forEach((node, idx) => {
-				const coords = NODE_COORDS_3D[idx] ?? [0, 0, 0];
-				const colorHex = toneToHex(node.tone, isDark());
-
-				const mat = new THREE.MeshStandardMaterial({
-					color: colorHex,
-					emissive: colorHex,
-					emissiveIntensity: 0.35,
-					metalness: 0.35,
-					roughness: 0.22,
+				renderer = new THREE.WebGLRenderer({
+					antialias: !isTouchOrSmall,
+					alpha: true,
+					powerPreference: "high-performance",
 				});
-				nodeMats.push(mat);
-
-				const mesh = new THREE.Mesh(nodeGeo, mat);
-				mesh.position.set(coords[0], coords[1], coords[2]);
-				rig.add(mesh);
-				nodeMeshes.push(mesh);
-
-				const halo = new THREE.Mesh(
-					haloGeo,
-					new THREE.MeshBasicMaterial({
-						color: colorHex,
-						transparent: true,
-						opacity: 0.55,
-					}),
+				renderer.setPixelRatio(
+					Math.min(window.devicePixelRatio, isTouchOrSmall ? 1.25 : 2),
 				);
-				halo.position.copy(mesh.position);
-				rig.add(halo);
-				haloMeshes.push(halo);
-			});
+				renderer.setSize(width, height, false);
+				renderer.domElement.style.display = "block";
+				renderer.domElement.style.width = "100%";
+				renderer.domElement.style.height = "100%";
+				renderer.domElement.style.maxWidth = "100%";
+				renderer.setClearColor(0x000000, 0);
+				container.appendChild(renderer.domElement);
 
-			// Curved 3D fiber-optic links & continuous traveling packet spheres
-			const edgeGeos: THREE.BufferGeometry[] = [];
-			const edgeMats: THREE.LineBasicMaterial[] = [];
-			const ambientPackets: Array<{
-				mesh: THREE.Mesh;
-				curve: THREE.QuadraticBezierCurve3;
-				speed: number;
-				offset: number;
-			}> = [];
-			const ambientPacketGeo = new THREE.SphereGeometry(0.068, 10, 10);
-			const ambientPacketMat = new THREE.MeshBasicMaterial({
-				color: isDark() ? 0xb8ff3b : 0x15803d,
-			});
+				const isDark = () =>
+					document.documentElement.classList.contains("dark");
+				const motionQuery = window.matchMedia(
+					"(prefers-reduced-motion: reduce)",
+				);
+				let reducedMotion = motionQuery.matches;
 
-			EDGE_PAIRS.forEach(([aIdx, bIdx], idx) => {
-				const a = NODE_COORDS_3D[aIdx] ?? [0, 0, 0];
-				const b = NODE_COORDS_3D[bIdx] ?? [0, 0, 0];
-				const start = new THREE.Vector3(a[0], a[1], a[2]);
-				const end = new THREE.Vector3(b[0], b[1], b[2]);
-				const mid = start
-					.clone()
-					.add(end)
-					.multiplyScalar(0.5)
-					.add(new THREE.Vector3(0, 0.4, 0.38));
+				const onContextLost = (event: Event) => {
+					event.preventDefault();
+					window.cancelAnimationFrame(frameId);
+					setWebglFailed(true);
+				};
+				renderer.domElement.addEventListener("webglcontextlost", onContextLost);
 
-				const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-				const pts = curve.getPoints(30);
-				const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
-				const lineMat = new THREE.LineBasicMaterial({
+				// 3D Lighting Rig
+				const ambientLight = new THREE.AmbientLight(
+					0xffffff,
+					isDark() ? 0.9 : 1.15,
+				);
+				scene.add(ambientLight);
+
+				const violetLight = new THREE.PointLight(0x8b5cf6, 22, 18);
+				violetLight.position.set(-4, 3.5, 4);
+				scene.add(violetLight);
+
+				const limeLight = new THREE.PointLight(0xb8ff3b, 18, 18);
+				limeLight.position.set(4, -2.5, 3.5);
+				scene.add(limeLight);
+
+				const coralLight = new THREE.PointLight(0xff5a5f, 12, 16);
+				coralLight.position.set(0, -4, -3);
+				scene.add(coralLight);
+
+				const rig = new THREE.Group();
+				scene.add(rig);
+
+				// Illuminated Central Core + Geodesic Wireframe Cage
+				const coreGeo = new THREE.IcosahedronGeometry(0.76, 0);
+				const coreMat = new THREE.MeshStandardMaterial({
+					color: isDark() ? 0x8b5cf6 : 0x6d28d9,
+					emissive: isDark() ? 0x5b21b6 : 0x4c1d95,
+					emissiveIntensity: 0.45,
+					metalness: 0.35,
+					roughness: 0.2,
+					transparent: true,
+					opacity: 0.82,
+				});
+				const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+				rig.add(coreMesh);
+
+				const cageGeo = new THREE.IcosahedronGeometry(1.12, 1);
+				const cageMat = new THREE.MeshBasicMaterial({
+					color: isDark() ? 0xb8ff3b : 0x15803d,
+					wireframe: true,
+					transparent: true,
+					opacity: isDark() ? 0.36 : 0.28,
+				});
+				const cageMesh = new THREE.Mesh(cageGeo, cageMat);
+				rig.add(cageMesh);
+
+				// Equatorial orbital ring
+				const orbitGeo = new THREE.TorusGeometry(2.42, 0.016, 12, 80);
+				const orbitMat = new THREE.MeshBasicMaterial({
 					color: isDark() ? 0x8b5cf6 : 0x6d28d9,
 					transparent: true,
-					opacity: 0.45,
+					opacity: 0.34,
 				});
-				edgeGeos.push(lineGeo);
-				edgeMats.push(lineMat);
-				rig.add(new THREE.Line(lineGeo, lineMat));
+				const orbitRing = new THREE.Mesh(orbitGeo, orbitMat);
+				orbitRing.rotation.x = Math.PI * 0.38;
+				rig.add(orbitRing);
 
-				const packet = new THREE.Mesh(ambientPacketGeo, ambientPacketMat);
-				rig.add(packet);
-				ambientPackets.push({
-					mesh: packet,
-					curve,
-					speed: 0.22 + (idx % 3) * 0.08,
-					offset: idx * 0.19,
+				// Orbital starlight micro-sparks around the core
+				const sparkPositions = new Float32Array(SPARK_COUNT * 3);
+				for (let i = 0; i < SPARK_COUNT; i++) {
+					const i3 = i * 3;
+					const theta = (i * 2.39996) % (Math.PI * 2);
+					const r = 2.0 + ((i * 7) % 12) * 0.11;
+					sparkPositions[i3] = Math.cos(theta) * r;
+					sparkPositions[i3 + 1] = (((i % 9) - 4) / 4) * 1.1;
+					sparkPositions[i3 + 2] = Math.sin(theta) * r;
+				}
+				const sparkGeo = new THREE.BufferGeometry();
+				sparkGeo.setAttribute(
+					"position",
+					new THREE.BufferAttribute(sparkPositions, 3),
+				);
+				const sparkMat = new THREE.PointsMaterial({
+					color: isDark() ? 0xb8ff3b : 0x6d28d9,
+					size: 0.055,
+					transparent: true,
+					opacity: 0.65,
 				});
-			});
+				const sparkRing = new THREE.Points(sparkGeo, sparkMat);
+				rig.add(sparkRing);
 
-			// Burst tracer sphere + expanding shockwave ring for "Send Packet"
-			const burstGeo = new THREE.SphereGeometry(0.14, 14, 14);
-			const burstMat = new THREE.MeshBasicMaterial({
-				color: isDark() ? 0xb8ff3b : 0xe11d48,
-			});
-			const burstMesh = new THREE.Mesh(burstGeo, burstMat);
-			burstMesh.visible = false;
-			rig.add(burstMesh);
-
-			const shockGeo = new THREE.TorusGeometry(0.38, 0.025, 10, 32);
-			const shockMat = new THREE.MeshBasicMaterial({
-				color: isDark() ? 0xb8ff3b : 0xe11d48,
-				transparent: true,
-				opacity: 0,
-			});
-			const shockMesh = new THREE.Mesh(shockGeo, shockMat);
-			rig.add(shockMesh);
-
-			const syncTheme = () => {
-				const dark = isDark();
-				ambientLight.intensity = dark ? 0.9 : 1.15;
-				coreMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
-				coreMat.emissive.setHex(dark ? 0x5b21b6 : 0x4c1d95);
-				cageMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
-				orbitMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
-				sparkMat.color.setHex(dark ? 0xb8ff3b : 0x6d28d9);
-				ambientPacketMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
-				burstMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
-				shockMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
+				// Illuminated Protocol Nodes + Halos
+				const nodeGeo = new THREE.OctahedronGeometry(0.21, 1);
+				const haloGeo = new THREE.TorusGeometry(0.34, 0.022, 10, 32);
+				const nodeMeshes: ThreeTypes.Mesh[] = [];
+				const haloMeshes: ThreeTypes.Mesh[] = [];
+				const nodeMats: ThreeTypes.MeshStandardMaterial[] = [];
 
 				portfolioData.topologyNodes.forEach((node, idx) => {
-					const hex = toneToHex(node.tone, dark);
-					const mat = nodeMats[idx];
-					if (mat) {
-						mat.color.setHex(hex);
-						mat.emissive.setHex(hex);
-					}
-					const haloMat = haloMeshes[idx]?.material;
-					if (haloMat instanceof THREE.MeshBasicMaterial) {
-						haloMat.color.setHex(hex);
-					}
+					const coords = NODE_COORDS_3D[idx] ?? [0, 0, 0];
+					const colorHex = toneToHex(node.tone, isDark());
+
+					const mat = new THREE.MeshStandardMaterial({
+						color: colorHex,
+						emissive: colorHex,
+						emissiveIntensity: 0.35,
+						metalness: 0.35,
+						roughness: 0.22,
+					});
+					nodeMats.push(mat);
+
+					const mesh = new THREE.Mesh(nodeGeo, mat);
+					mesh.position.set(coords[0], coords[1], coords[2]);
+					rig.add(mesh);
+					nodeMeshes.push(mesh);
+
+					const halo = new THREE.Mesh(
+						haloGeo,
+						new THREE.MeshBasicMaterial({
+							color: colorHex,
+							transparent: true,
+							opacity: 0.55,
+						}),
+					);
+					halo.position.copy(mesh.position);
+					rig.add(halo);
+					haloMeshes.push(halo);
 				});
-				if (reducedMotion) {
-					renderOnceRef.current?.();
-				}
-			};
 
-			const themeObserver = new MutationObserver(syncTheme);
-			themeObserver.observe(document.documentElement, {
-				attributes: true,
-				attributeFilter: ["class"],
-			});
+				// Curved 3D fiber-optic links & continuous traveling packet spheres
+				const edgeGeos: ThreeTypes.BufferGeometry[] = [];
+				const edgeMats: ThreeTypes.LineBasicMaterial[] = [];
+				const ambientPackets: Array<{
+					mesh: ThreeTypes.Mesh;
+					curve: ThreeTypes.QuadraticBezierCurve3;
+					speed: number;
+					offset: number;
+				}> = [];
+				const ambientPacketGeo = new THREE.SphereGeometry(0.068, 10, 10);
+				const ambientPacketMat = new THREE.MeshBasicMaterial({
+					color: isDark() ? 0xb8ff3b : 0x15803d,
+				});
 
-			let resizeObserver: ResizeObserver | null = null;
-			if (typeof ResizeObserver !== "undefined") {
-				resizeObserver = new ResizeObserver((entries) => {
-					for (const entry of entries) {
-						const nextW = entry.contentRect.width;
-						const nextH = entry.contentRect.height;
-						if (nextW > 0 && nextH > 0 && renderer) {
-							camera.aspect = nextW / nextH;
-							camera.updateProjectionMatrix();
-							renderer.setSize(nextW, nextH, false);
-							if (reducedMotion) {
-								renderOnceRef.current?.();
-							}
+				EDGE_PAIRS.forEach(([aIdx, bIdx], idx) => {
+					const a = NODE_COORDS_3D[aIdx] ?? [0, 0, 0];
+					const b = NODE_COORDS_3D[bIdx] ?? [0, 0, 0];
+					const start = new THREE.Vector3(a[0], a[1], a[2]);
+					const end = new THREE.Vector3(b[0], b[1], b[2]);
+					const mid = start
+						.clone()
+						.add(end)
+						.multiplyScalar(0.5)
+						.add(new THREE.Vector3(0, 0.4, 0.38));
+
+					const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+					const pts = curve.getPoints(30);
+					const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+					const lineMat = new THREE.LineBasicMaterial({
+						color: isDark() ? 0x8b5cf6 : 0x6d28d9,
+						transparent: true,
+						opacity: 0.45,
+					});
+					edgeGeos.push(lineGeo);
+					edgeMats.push(lineMat);
+					rig.add(new THREE.Line(lineGeo, lineMat));
+
+					const packet = new THREE.Mesh(ambientPacketGeo, ambientPacketMat);
+					rig.add(packet);
+					ambientPackets.push({
+						mesh: packet,
+						curve,
+						speed: 0.22 + (idx % 3) * 0.08,
+						offset: idx * 0.19,
+					});
+				});
+
+				// Burst tracer sphere + expanding shockwave ring for "Send Packet"
+				const burstGeo = new THREE.SphereGeometry(0.14, 14, 14);
+				const burstMat = new THREE.MeshBasicMaterial({
+					color: isDark() ? 0xb8ff3b : 0xe11d48,
+				});
+				const burstMesh = new THREE.Mesh(burstGeo, burstMat);
+				burstMesh.visible = false;
+				rig.add(burstMesh);
+
+				const shockGeo = new THREE.TorusGeometry(0.38, 0.025, 10, 32);
+				const shockMat = new THREE.MeshBasicMaterial({
+					color: isDark() ? 0xb8ff3b : 0xe11d48,
+					transparent: true,
+					opacity: 0,
+				});
+				const shockMesh = new THREE.Mesh(shockGeo, shockMat);
+				rig.add(shockMesh);
+
+				const syncTheme = () => {
+					const dark = isDark();
+					ambientLight.intensity = dark ? 0.9 : 1.15;
+					coreMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
+					coreMat.emissive.setHex(dark ? 0x5b21b6 : 0x4c1d95);
+					cageMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
+					orbitMat.color.setHex(dark ? 0x8b5cf6 : 0x6d28d9);
+					sparkMat.color.setHex(dark ? 0xb8ff3b : 0x6d28d9);
+					ambientPacketMat.color.setHex(dark ? 0xb8ff3b : 0x15803d);
+					burstMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
+					shockMat.color.setHex(dark ? 0xb8ff3b : 0xe11d48);
+
+					portfolioData.topologyNodes.forEach((node, idx) => {
+						const hex = toneToHex(node.tone, dark);
+						const mat = nodeMats[idx];
+						if (mat) {
+							mat.color.setHex(hex);
+							mat.emissive.setHex(hex);
 						}
-					}
-				});
-				resizeObserver.observe(container);
-			}
-
-			let viewObserver: IntersectionObserver | null = null;
-			if (typeof IntersectionObserver !== "undefined") {
-				viewObserver = new IntersectionObserver(
-					(entries) => {
-						inView = entries[0]?.isIntersecting ?? true;
-					},
-					{ threshold: 0.05 },
-				);
-				viewObserver.observe(container);
-			}
-
-			const clock = new THREE.Clock();
-			const targetScaleVec = new THREE.Vector3();
-
-			const onScroll = () => {
-				if (!isTouchOrSmall) return;
-				isScrolling = true;
-				window.clearTimeout(scrollResumeTimer);
-				scrollResumeTimer = window.setTimeout(() => {
-					isScrolling = false;
-				}, 140);
-			};
-			if (isTouchOrSmall) {
-				window.addEventListener("scroll", onScroll, { passive: true });
-			}
-
-			const renderFrame = () => {
-				if (inView && !isScrolling) {
-					const t = clock.getElapsedTime();
-					const activeIdx = selectedRef.current;
-					const activeHop = hopRef.current;
-
-					if (!reducedMotion) {
-						coreMesh.rotation.y = t * 0.35;
-						coreMesh.rotation.x = t * 0.2;
-						cageMesh.rotation.y = -t * 0.22;
-						orbitRing.rotation.z = t * 0.18;
-						sparkRing.rotation.y = t * 0.12;
-					}
-
-					const drag = dragRef.current;
-					if (!drag.dragging && !reducedMotion) {
-						drag.rotY += 0.0024;
-					}
-					const targetRotX = drag.rotX + drag.hoverY * 0.25;
-					const targetRotY = drag.rotY + drag.hoverX * 0.32;
+						const haloMat = haloMeshes[idx]?.material;
+						if (haloMat instanceof THREE.MeshBasicMaterial) {
+							haloMat.color.setHex(hex);
+						}
+					});
 					if (reducedMotion) {
-						rig.rotation.x = drag.rotX;
-						rig.rotation.y = drag.rotY;
-					} else {
-						rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
-						rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
+						renderOnceRef.current?.();
 					}
+				};
 
-					nodeMeshes.forEach((mesh, idx) => {
-						const isActive = idx === activeIdx;
-						const targetScale = isActive ? 1.38 : 1;
-						if (reducedMotion) {
-							mesh.scale.set(targetScale, targetScale, targetScale);
-						} else {
-							targetScaleVec.set(targetScale, targetScale, targetScale);
-							mesh.scale.lerp(targetScaleVec, 0.12);
-							mesh.rotation.y = t * 0.6 + idx;
-						}
+				const themeObserver = new MutationObserver(syncTheme);
+				themeObserver.observe(document.documentElement, {
+					attributes: true,
+					attributeFilter: ["class"],
+				});
 
-						const halo = haloMeshes[idx];
-						if (halo) {
-							halo.lookAt(camera.position);
-							const pulse = isActive
-								? reducedMotion
-									? 1.28
-									: 1.28 + Math.sin(t * 4.5) * 0.16
-								: 0.92;
-							halo.scale.set(pulse, pulse, pulse);
-							if (halo.material instanceof THREE.MeshBasicMaterial) {
-								halo.material.opacity = isActive ? 0.95 : 0.35;
+				let resizeObserver: ResizeObserver | null = null;
+				if (typeof ResizeObserver !== "undefined") {
+					resizeObserver = new ResizeObserver((entries) => {
+						for (const entry of entries) {
+							const nextW = entry.contentRect.width;
+							const nextH = entry.contentRect.height;
+							if (nextW > 0 && nextH > 0 && renderer) {
+								camera.aspect = nextW / nextH;
+								camera.updateProjectionMatrix();
+								renderer.setSize(nextW, nextH, false);
+								if (reducedMotion) {
+									renderOnceRef.current?.();
+								}
 							}
 						}
 					});
-
-					if (!reducedMotion) {
-						for (const p of ambientPackets) {
-							const progress = (t * p.speed + p.offset) % 1;
-							p.curve.getPoint(progress, p.mesh.position);
-						}
-					}
-
-					EDGE_PAIRS.forEach(([aIdx, bIdx], idx) => {
-						const mat = edgeMats[idx];
-						if (!mat) return;
-						const connected = aIdx === activeIdx || bIdx === activeIdx;
-						mat.opacity = connected ? 0.9 : 0.28;
-					});
-
-					if (activeHop !== null) {
-						burstMesh.visible = true;
-						const targetNode = nodeMeshes[activeHop];
-						if (targetNode) {
-							if (reducedMotion) {
-								burstMesh.position.copy(targetNode.position);
-								shockMat.opacity = 0;
-							} else {
-								burstMesh.position.lerp(targetNode.position, 0.28);
-								shockMesh.position.copy(targetNode.position);
-								shockMesh.lookAt(camera.position);
-								const age =
-									(performance.now() - shockwaveTriggerRef.current) / 480;
-								const clamped = Math.min(Math.max(age, 0), 1);
-								const ringScale = 1 + clamped * 1.9;
-								shockMesh.scale.set(ringScale, ringScale, ringScale);
-								shockMat.opacity = (1 - clamped) * 0.85;
-							}
-						}
-					} else {
-						burstMesh.visible = false;
-						shockMat.opacity = 0;
-					}
-
-					renderer?.render(scene, camera);
+					resizeObserver.observe(container);
 				}
-			};
 
-			renderOnceRef.current = renderFrame;
-
-			const animate = () => {
-				renderFrame();
-				if (!reducedMotion) {
-					frameId = window.requestAnimationFrame(animate);
+				let viewObserver: IntersectionObserver | null = null;
+				if (typeof IntersectionObserver !== "undefined") {
+					viewObserver = new IntersectionObserver(
+						(entries) => {
+							inView = entries[0]?.isIntersecting ?? true;
+						},
+						{ threshold: 0.05 },
+					);
+					viewObserver.observe(container);
 				}
-			};
 
-			const onMotionChange = () => {
-				reducedMotion = motionQuery.matches;
-				window.cancelAnimationFrame(frameId);
-				animate();
-			};
+				const clock = new THREE.Clock();
+				const targetScaleVec = new THREE.Vector3();
 
-			if (typeof motionQuery.addEventListener === "function") {
-				motionQuery.addEventListener("change", onMotionChange);
-			} else {
-				motionQuery.addListener(onMotionChange);
-			}
-
-			animate();
-
-			return () => {
-				renderOnceRef.current = null;
-				window.cancelAnimationFrame(frameId);
-				window.clearTimeout(scrollResumeTimer);
+				const onScroll = () => {
+					if (!isTouchOrSmall) return;
+					isScrolling = true;
+					window.clearTimeout(scrollResumeTimer);
+					scrollResumeTimer = window.setTimeout(() => {
+						isScrolling = false;
+					}, 140);
+				};
 				if (isTouchOrSmall) {
-					window.removeEventListener("scroll", onScroll);
+					window.addEventListener("scroll", onScroll, { passive: true });
 				}
-				if (typeof motionQuery.removeEventListener === "function") {
-					motionQuery.removeEventListener("change", onMotionChange);
-				} else {
-					motionQuery.removeListener(onMotionChange);
-				}
-				renderer?.domElement.removeEventListener(
-					"webglcontextlost",
-					onContextLost,
-				);
-				resizeObserver?.disconnect();
-				viewObserver?.disconnect();
-				themeObserver.disconnect();
-				coreGeo.dispose();
-				coreMat.dispose();
-				cageGeo.dispose();
-				cageMat.dispose();
-				orbitGeo.dispose();
-				orbitMat.dispose();
-				sparkGeo.dispose();
-				sparkMat.dispose();
-				nodeGeo.dispose();
-				haloGeo.dispose();
-				for (const m of nodeMats) m.dispose();
-				for (const h of haloMeshes) {
-					if (h.material instanceof THREE.Material) h.material.dispose();
-				}
-				for (const g of edgeGeos) g.dispose();
-				for (const m of edgeMats) m.dispose();
-				ambientPacketGeo.dispose();
-				ambientPacketMat.dispose();
-				burstGeo.dispose();
-				burstMat.dispose();
-				shockGeo.dispose();
-				shockMat.dispose();
-				if (renderer) {
-					renderer.dispose();
-					if (renderer.domElement.parentNode === container) {
-						container.removeChild(renderer.domElement);
+
+				const renderFrame = () => {
+					if (inView && !isScrolling) {
+						const t = clock.getElapsedTime();
+						const activeIdx = selectedRef.current;
+						const activeHop = hopRef.current;
+
+						if (!reducedMotion) {
+							coreMesh.rotation.y = t * 0.35;
+							coreMesh.rotation.x = t * 0.2;
+							cageMesh.rotation.y = -t * 0.22;
+							orbitRing.rotation.z = t * 0.18;
+							sparkRing.rotation.y = t * 0.12;
+						}
+
+						const drag = dragRef.current;
+						if (!drag.dragging && !reducedMotion) {
+							drag.rotY += 0.0024;
+						}
+						const targetRotX = drag.rotX + drag.hoverY * 0.25;
+						const targetRotY = drag.rotY + drag.hoverX * 0.32;
+						if (reducedMotion) {
+							rig.rotation.x = drag.rotX;
+							rig.rotation.y = drag.rotY;
+						} else {
+							rig.rotation.x += (targetRotX - rig.rotation.x) * 0.08;
+							rig.rotation.y += (targetRotY - rig.rotation.y) * 0.08;
+						}
+
+						nodeMeshes.forEach((mesh, idx) => {
+							const isActive = idx === activeIdx;
+							const targetScale = isActive ? 1.38 : 1;
+							if (reducedMotion) {
+								mesh.scale.set(targetScale, targetScale, targetScale);
+							} else {
+								targetScaleVec.set(targetScale, targetScale, targetScale);
+								mesh.scale.lerp(targetScaleVec, 0.12);
+								mesh.rotation.y = t * 0.6 + idx;
+							}
+
+							const halo = haloMeshes[idx];
+							if (halo) {
+								halo.lookAt(camera.position);
+								const pulse = isActive
+									? reducedMotion
+										? 1.28
+										: 1.28 + Math.sin(t * 4.5) * 0.16
+									: 0.92;
+								halo.scale.set(pulse, pulse, pulse);
+								if (halo.material instanceof THREE.MeshBasicMaterial) {
+									halo.material.opacity = isActive ? 0.95 : 0.35;
+								}
+							}
+						});
+
+						if (!reducedMotion) {
+							for (const p of ambientPackets) {
+								const progress = (t * p.speed + p.offset) % 1;
+								p.curve.getPoint(progress, p.mesh.position);
+							}
+						}
+
+						EDGE_PAIRS.forEach(([aIdx, bIdx], idx) => {
+							const mat = edgeMats[idx];
+							if (!mat) return;
+							const connected = aIdx === activeIdx || bIdx === activeIdx;
+							mat.opacity = connected ? 0.9 : 0.28;
+						});
+
+						if (activeHop !== null) {
+							burstMesh.visible = true;
+							const targetNode = nodeMeshes[activeHop];
+							if (targetNode) {
+								if (reducedMotion) {
+									burstMesh.position.copy(targetNode.position);
+									shockMat.opacity = 0;
+								} else {
+									burstMesh.position.lerp(targetNode.position, 0.28);
+									shockMesh.position.copy(targetNode.position);
+									shockMesh.lookAt(camera.position);
+									const age =
+										(performance.now() - shockwaveTriggerRef.current) / 480;
+									const clamped = Math.min(Math.max(age, 0), 1);
+									const ringScale = 1 + clamped * 1.9;
+									shockMesh.scale.set(ringScale, ringScale, ringScale);
+									shockMat.opacity = (1 - clamped) * 0.85;
+								}
+							}
+						} else {
+							burstMesh.visible = false;
+							shockMat.opacity = 0;
+						}
+
+						renderer?.render(scene, camera);
 					}
+				};
+
+				renderOnceRef.current = renderFrame;
+
+				const animate = () => {
+					renderFrame();
+					if (!reducedMotion) {
+						frameId = window.requestAnimationFrame(animate);
+					}
+				};
+
+				const onMotionChange = () => {
+					reducedMotion = motionQuery.matches;
+					window.cancelAnimationFrame(frameId);
+					animate();
+				};
+
+				if (typeof motionQuery.addEventListener === "function") {
+					motionQuery.addEventListener("change", onMotionChange);
+				} else {
+					motionQuery.addListener(onMotionChange);
 				}
-			};
-		} catch {
-			setWebglFailed(true);
-			return undefined;
-		}
+
+				animate();
+
+				cleanupScene = () => {
+					renderOnceRef.current = null;
+					window.cancelAnimationFrame(frameId);
+					window.clearTimeout(scrollResumeTimer);
+					if (isTouchOrSmall) {
+						window.removeEventListener("scroll", onScroll);
+					}
+					if (typeof motionQuery.removeEventListener === "function") {
+						motionQuery.removeEventListener("change", onMotionChange);
+					} else {
+						motionQuery.removeListener(onMotionChange);
+					}
+					renderer?.domElement.removeEventListener(
+						"webglcontextlost",
+						onContextLost,
+					);
+					resizeObserver?.disconnect();
+					viewObserver?.disconnect();
+					themeObserver.disconnect();
+					coreGeo.dispose();
+					coreMat.dispose();
+					cageGeo.dispose();
+					cageMat.dispose();
+					orbitGeo.dispose();
+					orbitMat.dispose();
+					sparkGeo.dispose();
+					sparkMat.dispose();
+					nodeGeo.dispose();
+					haloGeo.dispose();
+					for (const m of nodeMats) m.dispose();
+					for (const h of haloMeshes) {
+						if (h.material instanceof THREE.Material) h.material.dispose();
+					}
+					for (const g of edgeGeos) g.dispose();
+					for (const m of edgeMats) m.dispose();
+					ambientPacketGeo.dispose();
+					ambientPacketMat.dispose();
+					burstGeo.dispose();
+					burstMat.dispose();
+					shockGeo.dispose();
+					shockMat.dispose();
+					if (renderer) {
+						renderer.dispose();
+						if (renderer.domElement.parentNode === container) {
+							container.removeChild(renderer.domElement);
+						}
+					}
+				};
+			} catch {
+				if (!disposed) {
+					setWebglFailed(true);
+				}
+			}
+		};
+
+		void init();
+
+		return () => {
+			disposed = true;
+			cleanupScene?.();
+		};
 	}, []);
 
 	if (webglFailed) {
