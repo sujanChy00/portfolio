@@ -95,7 +95,17 @@ export function Navbar() {
 					}`}
 				>
 					<span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[var(--ink)] font-display text-xs font-extrabold text-[var(--bg)] transition-transform duration-300 group-hover:scale-105">
-						{initials}
+						{portfolioData.personal.avatarPath ? (
+							<img
+								src={portfolioData.personal.avatarPath}
+								alt={portfolioData.personal.fullName}
+								width={32}
+								height={32}
+								className="h-full w-full rounded-full object-cover"
+							/>
+						) : (
+							initials
+						)}
 						<span
 							aria-hidden="true"
 							className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg)] bg-[var(--lime)]"

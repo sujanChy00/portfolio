@@ -84,7 +84,7 @@ export function HeroSection() {
 						</span>
 					</motion.div>
 
-					{/* Handle + Location */}
+					{/* Avatar + Handle + Location */}
 					<motion.div
 						initial={{ opacity: 0, y: 14 }}
 						animate={{ opacity: 1, y: 0 }}
@@ -95,6 +95,15 @@ export function HeroSection() {
 						}}
 						className="mb-4 flex flex-wrap items-center gap-3"
 					>
+						{personal.avatarPath ? (
+							<img
+								src={personal.avatarPath}
+								alt={personal.fullName}
+								width={36}
+								height={36}
+								className="h-9 w-9 shrink-0 rounded-full border-2 border-[var(--violet)] object-cover"
+							/>
+						) : null}
 						<span className="rounded-lg border border-[var(--border-soft)] bg-[var(--violet-soft)] px-2.5 py-1 font-mono-tech text-xs font-semibold text-[var(--violet-ink)]">
 							{personal.handle}
 						</span>

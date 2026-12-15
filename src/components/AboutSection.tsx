@@ -1,4 +1,4 @@
-import { Cpu, Globe2, MapPin, Radio } from "lucide-react";
+import { Cpu, Globe2, MapPin, Radio, User } from "lucide-react";
 import { motion } from "motion/react";
 import { SectionDivider } from "#/components/SectionDivider";
 import { TiltCard3D } from "#/components/TiltCard3D";
@@ -49,35 +49,45 @@ export function AboutSection() {
 						</span>
 					</div>
 
+					{/* Featured Portrait Frame */}
+					<div className="relative h-56 w-full overflow-hidden border-b border-[var(--border-soft)] bg-[var(--bg-subtle)]">
+						{personal.avatarPath ? (
+							<img
+								src={personal.avatarPath}
+								alt={personal.fullName}
+								loading="lazy"
+								width={480}
+								height={360}
+								className="h-full w-full object-cover object-center"
+							/>
+						) : (
+							<div
+								aria-hidden="true"
+								className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[var(--violet)] to-[#4c1d95] text-white"
+							>
+								<User className="h-14 w-14 opacity-90" />
+								<span className="font-display text-lg font-extrabold tracking-wide">
+									{initials}
+								</span>
+							</div>
+						)}
+						<div
+							aria-hidden="true"
+							className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/35 to-transparent"
+						/>
+					</div>
+
 					<div className="flex flex-1 flex-col justify-between p-6">
 						<div>
-							<div className="mb-5 flex items-center gap-4">
-								{personal.avatarPath ? (
-									<img
-										src={personal.avatarPath}
-										alt={personal.fullName}
-										loading="lazy"
-										width={80}
-										height={80}
-										className="h-20 w-20 rounded-2xl border-2 border-[var(--border-strong)] object-cover"
-									/>
-								) : (
-									<div
-										aria-hidden="true"
-										className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--border-strong)] bg-gradient-to-br from-[var(--violet)] to-[#4c1d95] font-display text-2xl font-extrabold text-white"
-									>
-										{initials}
-									</div>
-								)}
-
-								<div>
-									<p className="font-display text-xl font-extrabold text-[var(--ink)]">
-										{personal.fullName}
-									</p>
+							<div className="mb-5">
+								<p className="font-display text-xl font-extrabold text-[var(--ink)]">
+									{personal.fullName}
+								</p>
+								<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
 									<p className="font-mono-tech text-xs font-semibold text-[var(--violet-ink)]">
 										{personal.handle}
 									</p>
-									<p className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+									<p className="inline-flex items-center gap-1 text-xs text-[var(--ink-muted)]">
 										<MapPin
 											className="h-3.5 w-3.5 text-[var(--coral-ink)]"
 											aria-hidden="true"

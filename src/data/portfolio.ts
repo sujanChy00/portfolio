@@ -142,8 +142,8 @@ export const portfolioData = {
 		heroLead:
 			"From React interfaces and Node.js APIs down to subnets, VLANs, and captured packets — exploring both the application layer and the wire underneath.",
 		bio: "I'm a software developer who loves turning ideas into working products. Curiosity about how data actually moves across the internet pulled me into networking, and now I'm learning both sides: the code and the cables. I share my progress publicly and enjoy building things that connect people and systems.",
-		// Drop a photo into `/public/profile.jpg` and set this to `"/profile.jpg"`
-		avatarPath: null as string | null,
+		// Replace with your real photo later: drop `profile.jpg` into `/public` and set this to `"/profile.jpg"`
+		avatarPath: "/profile.svg" as string | null,
 		// Drop a PDF into `/public/resume.pdf` and set this to `"/resume.pdf"`
 		resumeUrl: null as string | null,
 		nowCards: [
